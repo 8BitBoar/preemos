@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231F1F24'/%3E%3Ccircle cx='32' cy='32' r='23' fill='none' stroke='%23C99A2E' stroke-width='5' stroke-dasharray='58 8 20 8 42 8.5'/%3E%3Cpath d='M23 23l9 9-9 9M35 42h9' fill='none' stroke='%23E8BF5C' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>PreemOS — Chrome Dream Industries</title>
+<style>
+:root{--obs:#1F1F24;--obs-d:#17171b;--obs-dd:#111114;--obs2:#28282e;--obs3:#34343c;--gold:#C99A2E;--gold2:#E8BF5C;--text:#ECE8DE;--muted:#A5A197;--ok:#6fb7a4;--warn:#e59b3c;--bad:#dd6257;--line:rgba(201,154,46,.24);--line2:rgba(236,232,222,.1);
+--sans:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--head:Bahnschrift,"DIN Alternate","Segoe UI",system-ui,sans-serif;--mono:Consolas,ui-monospace,"SF Mono",Menlo,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--obs-d);color:var(--text);font:15px/1.5 var(--sans)}
+h1,h2,h3,h4{font-family:var(--head);font-weight:600;color:var(--text);margin:0 0 8px;line-height:1.25}
+h2{font-size:21px}h3{font-size:17px}h4{font-size:14px;color:var(--gold2)}
+p{margin:0 0 10px}a{color:var(--gold2)}
+.mono,.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.ic{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.2em}
+.wrap{max-width:1260px;margin:0 auto;padding:16px 16px 30px}
+/* top bar */
+header.top{position:sticky;top:0;z-index:20;background:var(--obs-dd);border-bottom:1px solid var(--line)}
+#glyphs{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:.13;-webkit-mask-image:linear-gradient(#000 55%,transparent 78%);mask-image:linear-gradient(#000 55%,transparent 78%)}
+#glyphs .run{display:flex;width:max-content;animation:scroll 150s linear infinite}
+#glyphs svg{display:block;flex:none}
+@keyframes scroll{to{transform:translateX(-50%)}}
+#top{position:relative;max-width:1260px;margin:0 auto;padding:8px 16px 0}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.trow+.trow{margin-top:7px}
+.brand{display:flex;align-items:center;gap:8px;font:600 18px var(--head);margin-right:4px}
+.brand svg{width:28px;height:28px}
+.grow{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:1px solid var(--line2);border-radius:5px;background:var(--obs);color:var(--text);font:13px var(--sans);white-space:nowrap}
+.chip .ic{color:var(--gold)}
+.chip b{font:600 13px var(--mono);color:var(--gold2)}
+button.chip{cursor:pointer}button.chip:hover{border-color:var(--gold)}
+.chip.late{border-color:var(--gold2);background:#3a2e12;color:var(--gold2)}.chip.late .ic{color:var(--gold2)}
+.chip .n{min-width:18px;padding:0 4px;border-radius:9px;background:var(--gold);color:#17130a;font:700 11px/18px var(--mono);text-align:center}
+.stat{display:grid;grid-template-columns:auto auto;align-items:center;gap:0 5px;height:32px;padding:3px 9px;border:1px solid var(--line2);border-radius:5px;background:var(--obs);color:var(--text);font:12px/1.2 var(--sans);cursor:pointer}
+.stat:hover{border-color:var(--gold)}.stat .ic{color:var(--gold)}.stat b{font:600 13px var(--mono);color:var(--gold2)}
+.stat .bar{grid-column:1/-1}
+.bar{display:block;height:4px;background:#0b0b0d;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.bar.big{height:9px;border-radius:3px}
+.ram{flex:1 1 230px;max-width:360px;height:32px;padding:3px 9px;border:1px solid var(--line2);border-radius:5px;background:var(--obs);font:12px/1.2 var(--sans);color:var(--text);cursor:pointer;text-align:left}
+.ram:hover{border-color:var(--gold)}
+.ram .lab{display:flex;justify-content:space-between;align-items:center}.ram .lab b{font:600 13px var(--mono);color:var(--gold2)}.ram .ic{color:var(--gold)}
+.rambar{display:block;position:relative;height:6px;margin-top:2px;background:#0b0b0d;border-radius:2px;overflow:hidden}
+.rambar i{position:absolute;top:0;bottom:0}
+.rambar .u{background:var(--gold)}.rambar .r{background:repeating-linear-gradient(90deg,var(--muted) 0 3px,transparent 3px 5px)}
+.rambar .o{right:0;background:repeating-linear-gradient(135deg,rgba(221,98,87,.6) 0 2px,transparent 2px 5px);border-left:1px solid var(--bad)}
+.rambar .x{background:var(--bad)}
+.rambar.big{height:14px;margin:8px 0}
+.sync{width:12px;height:12px;border-radius:50%;border:0;padding:0;background:#6d6b66;cursor:pointer}
+.sync.busy{background:var(--gold2)}.sync.dirty{background:var(--warn)}.sync.ok{background:var(--ok)}.sync.err{background:var(--bad)}
+nav.tabs{display:flex;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--obs3) transparent;margin-top:6px}
+nav.tabs button{display:inline-flex;align-items:center;gap:5px;font:13.5px var(--sans);background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:8px 8.5px;cursor:pointer;white-space:nowrap}
+nav.tabs button.cur{color:var(--gold2);border-bottom-color:var(--gold)}nav.tabs button:hover{color:var(--text)}
+/* controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;font:600 13.5px var(--sans);cursor:pointer;padding:0 12px;border-radius:5px;border:1px solid var(--gold);background:var(--gold);color:#17130a}
+.btn:hover{background:var(--gold2)}
+.btn.ghost{background:transparent;border-color:rgba(236,232,222,.22);color:var(--text);font-weight:400}.btn.ghost:hover{border-color:var(--gold);background:rgba(201,154,46,.08)}
+.btn.danger{background:transparent;border-color:var(--bad);color:#f0958c}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+input,select,textarea{font:14px var(--sans);background:var(--obs-dd);color:var(--text);border:1px solid rgba(236,232,222,.2);border-radius:5px;padding:6px 8px;min-height:32px}
+input[type=number]{font-family:var(--mono);width:90px}
+textarea{width:100%;min-height:360px;font:12.5px/1.5 var(--mono);resize:vertical}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}
+.fields{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:8px 0}
+/* panels: matte black with the gold code strip, like her ChowBytes containers */
+.grid{display:grid;gap:14px;align-items:start}.stack{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.gmain{grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr)}
+.panel{position:relative;background:var(--obs);border:1px solid var(--line2);border-radius:6px;padding:18px 16px 14px;overflow:hidden;min-width:0}
+.panel::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--gold) 0 14px,transparent 14px 17px,var(--gold) 17px 20px,transparent 20px 22px,var(--gold) 22px 41px,transparent 41px 43px,var(--gold) 43px 45px,transparent 45px 50px,var(--gold) 50px 59px,transparent 59px 61px,var(--gold) 61px 64px,transparent 64px 66px) 0 0/66px 100%;opacity:.8}
+.phead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;flex-wrap:wrap}.phead h2,.phead h3{margin:0}
+.meta{font-size:12.5px;color:var(--muted)}
+.muted{color:var(--muted)}.small{font-size:13.5px}.tiny{font-size:12.5px}
+.tag{display:inline-block;font-size:12px;line-height:18px;padding:0 7px;border-radius:3px;border:1px solid var(--line2);color:var(--text);white-space:nowrap}
+.tag.calm{border-color:var(--ok);color:#9ad6c6}.tag.risky{border-color:var(--gold);color:var(--gold2)}.tag.deadly{border-color:var(--bad);color:#f0958c}
+.soon{display:flex;gap:10px;font-size:13.5px;color:var(--muted);background:var(--obs-d);border-radius:5px;padding:9px 11px;margin-top:12px}.soon .ic{color:var(--gold);margin-top:3px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;margin:0}.kv dt{color:var(--muted)}.kv dd{margin:0;text-align:right}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:6px;border-bottom:1px solid var(--line2)}th{color:var(--muted);font-weight:400;font-size:12.5px}td.r,th.r{text-align:right}
+.scrollx{overflow-x:auto}
+.bigtime{font:600 38px/1.1 var(--mono);color:var(--gold2)}
+/* suites */
+.suites{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.suite{background:var(--obs-d);border:1px solid var(--line2);border-radius:5px;padding:8px 6px;text-align:center;font-size:12.5px;color:var(--muted)}.suite b{display:block;font:600 16px var(--mono);color:var(--text)}
+.corridor{margin:6px 0;height:14px;border-block:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);height:24px}
+/* the train */
+.train{display:flex;overflow-x:auto;padding:4px 0 10px;scrollbar-width:thin;scrollbar-color:var(--obs3) transparent}
+.car{flex:1 0 128px;margin-right:5px;background:var(--obs-dd);border:1px solid var(--line2);border-bottom:3px solid var(--gold);border-radius:5px;padding:10px;text-align:center;font-size:13px;line-height:1.3}
+.car:first-child{border-radius:30px 5px 5px 5px}
+.car .ring{width:52px;height:52px;margin:0 auto 7px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;color:var(--gold2);box-shadow:inset 0 0 0 4px var(--obs-dd),inset 0 0 0 5px var(--line)}.car .ring .ic{width:22px;height:22px}
+.car small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+/* planes */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.plane{background:var(--obs);border:1px solid var(--line2);border-radius:6px;padding:12px 14px}.plane.here{border-color:var(--gold)}
+.plane h3{margin:0 0 6px;display:flex;justify-content:space-between;gap:8px}.plane .kv{font-size:13px;margin-top:8px}
+/* stats */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.scard{background:var(--obs);border:1px solid var(--line2);border-radius:6px;padding:12px 14px}.scard .lv{font:600 30px/1.1 var(--mono);color:var(--gold2)}
+/* journal */
+.journal{max-height:560px;overflow:auto}.jday{font:600 13.5px var(--head);color:var(--gold2);padding:10px 0 3px}
+.je{display:grid;grid-template-columns:74px minmax(0,1fr);gap:8px;padding:4px 0;border-bottom:1px solid var(--line2);font-size:14px;overflow-wrap:anywhere}.je time{font:12.5px/21px var(--mono);color:var(--muted)}
+.holds{margin:8px 0 0;padding-left:18px}.holds li{margin:3px 0}
+.start{max-width:560px;margin:44px auto}.start .logo{width:92px;height:92px;display:block;margin:0 auto 12px}.start h1{font-size:34px;text-align:center;margin:0}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:44px 12px;overflow:auto}
+.modal{width:100%;max-width:700px;border-color:var(--line)}.modal ul{margin:4px 0 12px;padding-left:18px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:60;display:grid;gap:6px;justify-items:center;width:max-content;max-width:92vw}
+#toast div{background:var(--obs2);border:1px solid var(--gold);padding:8px 14px;border-radius:5px}
+footer{max-width:1260px;margin:0 auto;padding:0 16px 24px;font-size:12.5px;color:var(--muted)}
+@media(max-width:860px){.gmain{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){header.top{position:relative}.suites{grid-template-columns:repeat(3,minmax(0,1fr))}.ram{max-width:none;flex-basis:100%}.stat{flex:1 0 auto}}
+@media(prefers-reduced-motion:reduce){#glyphs .run{animation:none}}
+</style>
+</head>
+<body>
+<header class="top"><div id="glyphs" aria-hidden="true"></div><div id="top"></div></header>
+<main class="wrap" id="app"></main>
+<footer id="foot"></footer>
+<div id="modal"></div>
+<div id="toast" role="status"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<input type="file" id="dataFiles" accept=".json,application/json" multiple hidden>
+<script>
+"use strict";
+/* ================================================================
+   PreemOS — Rafa's tool. Milestone 1: the shell.
+   Rules: Rafaela Toussaint Cuautle Dump Doc. Order and defaults: PreemOS Build Spec.
+   ================================================================ */
+const APP="preemos",VERSION="0.1.0",MILESTONE=1;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const r2=n=>Math.round(n*100)/100;
+const nf=n=>r2(n).toLocaleString(undefined,{maximumFractionDigits:2});
+const cr=n=>nf(n)+" Cr";
+const plural=(n,w,p)=>`${n.toLocaleString()} ${n===1?w:(p||w+"s")}`;
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+function toast(msg,ms=3000){const d=document.createElement("div");d.textContent=msg;$("#toast").appendChild(d);setTimeout(()=>d.remove(),ms)}
+function download(name,text,type="application/json"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+
+/* ---------------- icons ----------------
+   Every icon has a slot. To swap one, change its Lucide name here (the builder
+   embeds the drawing), or put a full "<svg …>" string in CUSTOM_ICONS below. */
+const SLOTS={
+  // tabs
+  clinic:"stethoscope",rewind:"clapperboard",studio:"scissors",talent:"mic-vocal",nightingale:"train-front",droids:"bot",planes:"orbit",chow:"cup-soda",underworld:"venetian-mask",contracts:"file-text",rafa:"user-round",encyclopedia:"book-open",ledger:"landmark",settings:"settings",
+  // stats and resources
+  body:"heart-pulse",reflexes:"zap",technical:"wrench",intelligence:"brain",cool:"glasses",ram:"memory-stick",concept:"sparkles",treasury:"coins",mana:"droplets",material:"boxes",shards:"gem",
+  // buttons and notes
+  clock:"clock",dock:"map-pin",endDay:"moon",bell:"bell",snapshot:"clipboard-copy",wait:"hourglass",scene:"drama",soon:"construction",close:"x",download:"download",upload:"upload",
+  // train cars
+  locomotive:"train-front",residential:"bed-double",tender:"droplets",reception:"concierge-bell",medical:"stethoscope",assembler:"printer",studioCar:"scissors",depot:"warehouse"
+};
+const CUSTOM_ICONS={};
+const ICONS={"stethoscope":"<path d=\"M11 2v2\"></path><path d=\"M5 2v2\"></path><path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\"></path><path d=\"M8 15a6 6 0 0 0 12 0v-3\"></path><circle cx=\"20\" cy=\"10\" r=\"2\"></circle>","clapperboard":"<path d=\"M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3Z\"></path><path d=\"m6.2 5.3 3.1 3.9\"></path><path d=\"m12.4 3.4 3.1 4\"></path><path d=\"M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z\"></path>","scissors":"<circle cx=\"6\" cy=\"6\" r=\"3\"></circle><path d=\"M8.12 8.12 12 12\"></path><path d=\"M20 4 8.12 15.88\"></path><circle cx=\"6\" cy=\"18\" r=\"3\"></circle><path d=\"M14.8 14.8 20 20\"></path>","mic-vocal":"<path d=\"m11 7.601-5.994 8.19a1 1 0 0 0 .1 1.298l.817.818a1 1 0 0 0 1.314.087L15.09 12\"></path><path d=\"M16.5 21.174C15.5 20.5 14.372 20 13 20c-2.058 0-3.928 2.356-6 2-2.072-.356-2.775-3.369-1.5-4.5\"></path><circle cx=\"16\" cy=\"7\" r=\"5\"></circle>","train-front":"<path d=\"M8 3.1V7a4 4 0 0 0 8 0V3.1\"></path><path d=\"m9 15-1-1\"></path><path d=\"m15 15 1-1\"></path><path d=\"M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z\"></path><path d=\"m8 19-2 3\"></path><path d=\"m16 19 2 3\"></path>","bot":"<path d=\"M12 8V4H8\"></path><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"></rect><path d=\"M2 14h2\"></path><path d=\"M20 14h2\"></path><path d=\"M15 13v2\"></path><path d=\"M9 13v2\"></path>","orbit":"<circle cx=\"12\" cy=\"12\" r=\"3\"></circle><circle cx=\"19\" cy=\"5\" r=\"2\"></circle><circle cx=\"5\" cy=\"19\" r=\"2\"></circle><path d=\"M10.4 21.9a10 10 0 0 0 9.941-15.416\"></path><path d=\"M13.5 2.1a10 10 0 0 0-9.841 15.416\"></path>","cup-soda":"<path d=\"m6 8 1.75 12.28a2 2 0 0 0 2 1.72h4.54a2 2 0 0 0 2-1.72L18 8\"></path><path d=\"M5 8h14\"></path><path d=\"M7 15a6.47 6.47 0 0 1 5 0 6.47 6.47 0 0 0 5 0\"></path><path d=\"m12 8 1-6h2\"></path>","venetian-mask":"<path d=\"M18 11c-1.5 0-2.5.5-3 2\"></path><path d=\"M4 6a2 2 0 0 0-2 2v4a5 5 0 0 0 5 5 8 8 0 0 1 5 2 8 8 0 0 1 5-2 5 5 0 0 0 5-5V8a2 2 0 0 0-2-2h-3a8 8 0 0 0-5 2 8 8 0 0 0-5-2z\"></path><path d=\"M6 11c1.5 0 2.5.5 3 2\"></path>","file-text":"<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\"></path><path d=\"M14 2v4a2 2 0 0 0 2 2h4\"></path><path d=\"M10 9H8\"></path><path d=\"M16 13H8\"></path><path d=\"M16 17H8\"></path>","user-round":"<circle cx=\"12\" cy=\"8\" r=\"5\"></circle><path d=\"M20 21a8 8 0 0 0-16 0\"></path>","book-open":"<path d=\"M12 7v14\"></path><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"></path>","landmark":"<line x1=\"3\" x2=\"21\" y1=\"22\" y2=\"22\"></line><line x1=\"6\" x2=\"6\" y1=\"18\" y2=\"11\"></line><line x1=\"10\" x2=\"10\" y1=\"18\" y2=\"11\"></line><line x1=\"14\" x2=\"14\" y1=\"18\" y2=\"11\"></line><line x1=\"18\" x2=\"18\" y1=\"18\" y2=\"11\"></line><polygon points=\"12 2 20 7 4 7\"></polygon>","settings":"<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"></path><circle cx=\"12\" cy=\"12\" r=\"3\"></circle>","heart-pulse":"<path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"></path><path d=\"M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\"></path>","zap":"<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"></path>","wrench":"<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z\"></path>","brain":"<path d=\"M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z\"></path><path d=\"M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z\"></path><path d=\"M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4\"></path><path d=\"M17.599 6.5a3 3 0 0 0 .399-1.375\"></path><path d=\"M6.003 5.125A3 3 0 0 0 6.401 6.5\"></path><path d=\"M3.477 10.896a4 4 0 0 1 .585-.396\"></path><path d=\"M19.938 10.5a4 4 0 0 1 .585.396\"></path><path d=\"M6 18a4 4 0 0 1-1.967-.516\"></path><path d=\"M19.967 17.484A4 4 0 0 1 18 18\"></path>","glasses":"<circle cx=\"6\" cy=\"15\" r=\"4\"></circle><circle cx=\"18\" cy=\"15\" r=\"4\"></circle><path d=\"M14 15a2 2 0 0 0-2-2 2 2 0 0 0-2 2\"></path><path d=\"M2.5 13 5 7c.7-1.3 1.4-2 3-2\"></path><path d=\"M21.5 13 19 7c-.7-1.3-1.5-2-3-2\"></path>","memory-stick":"<path d=\"M6 19v-3\"></path><path d=\"M10 19v-3\"></path><path d=\"M14 19v-3\"></path><path d=\"M18 19v-3\"></path><path d=\"M8 11V9\"></path><path d=\"M16 11V9\"></path><path d=\"M12 11V9\"></path><path d=\"M2 15h20\"></path><path d=\"M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1.1a2 2 0 0 0 0 3.837V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5.1a2 2 0 0 0 0-3.837Z\"></path>","sparkles":"<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"></path><path d=\"M20 3v4\"></path><path d=\"M22 5h-4\"></path><path d=\"M4 17v2\"></path><path d=\"M5 18H3\"></path>","coins":"<circle cx=\"8\" cy=\"8\" r=\"6\"></circle><path d=\"M18.09 10.37A6 6 0 1 1 10.34 18\"></path><path d=\"M7 6h1v4\"></path><path d=\"m16.71 13.88.7.71-2.82 2.82\"></path>","droplets":"<path d=\"M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z\"></path><path d=\"M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97\"></path>","boxes":"<path d=\"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z\"></path><path d=\"m7 16.5-4.74-2.85\"></path><path d=\"m7 16.5 5-3\"></path><path d=\"M7 16.5v5.17\"></path><path d=\"M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z\"></path><path d=\"m17 16.5-5-3\"></path><path d=\"m17 16.5 4.74-2.85\"></path><path d=\"M17 16.5v5.17\"></path><path d=\"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z\"></path><path d=\"M12 8 7.26 5.15\"></path><path d=\"m12 8 4.74-2.85\"></path><path d=\"M12 13.5V8\"></path>","gem":"<path d=\"M6 3h12l4 6-10 13L2 9Z\"></path><path d=\"M11 3 8 9l4 13 4-13-3-6\"></path><path d=\"M2 9h20\"></path>","clock":"<circle cx=\"12\" cy=\"12\" r=\"10\"></circle><polyline points=\"12 6 12 12 16 14\"></polyline>","map-pin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"></path><circle cx=\"12\" cy=\"10\" r=\"3\"></circle>","moon":"<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"></path>","bell":"<path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9\"></path><path d=\"M10.3 21a1.94 1.94 0 0 0 3.4 0\"></path>","clipboard-copy":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"></rect><path d=\"M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2\"></path><path d=\"M16 4h2a2 2 0 0 1 2 2v4\"></path><path d=\"M21 14H11\"></path><path d=\"m15 10-4 4 4 4\"></path>","hourglass":"<path d=\"M5 22h14\"></path><path d=\"M5 2h14\"></path><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"></path><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"></path>","drama":"<path d=\"M10 11h.01\"></path><path d=\"M14 6h.01\"></path><path d=\"M18 6h.01\"></path><path d=\"M6.5 13.1h.01\"></path><path d=\"M22 5c0 9-4 12-6 12s-6-3-6-12c0-2 2-3 6-3s6 1 6 3\"></path><path d=\"M17.4 9.9c-.8.8-2 .8-2.8 0\"></path><path d=\"M10.1 7.1C9 7.2 7.7 7.7 6 8.6c-3.5 2-4.7 3.9-3.7 5.6 4.5 7.8 9.5 8.4 11.2 7.4.9-.5 1.9-2.1 1.9-4.7\"></path><path d=\"M9.1 16.5c.3-1.1 1.4-1.7 2.4-1.4\"></path>","construction":"<rect x=\"2\" y=\"6\" width=\"20\" height=\"8\" rx=\"1\"></rect><path d=\"M17 14v7\"></path><path d=\"M7 14v7\"></path><path d=\"M17 3v3\"></path><path d=\"M7 3v3\"></path><path d=\"M10 14 2.3 6.3\"></path><path d=\"m14 6 7.7 7.7\"></path><path d=\"m8 6 8 8\"></path>","x":"<path d=\"M18 6 6 18\"></path><path d=\"m6 6 12 12\"></path>","download":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"7 10 12 15 17 10\"></polyline><line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"></line>","upload":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"></path><polyline points=\"17 8 12 3 7 8\"></polyline><line x1=\"12\" x2=\"12\" y1=\"3\" y2=\"15\"></line>","bed-double":"<path d=\"M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8\"></path><path d=\"M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4\"></path><path d=\"M12 4v6\"></path><path d=\"M2 18h20\"></path>","concierge-bell":"<path d=\"M3 20a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1Z\"></path><path d=\"M20 16a8 8 0 1 0-16 0\"></path><path d=\"M12 4v4\"></path><path d=\"M10 4h4\"></path>","printer":"<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"></path><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"></path><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"></rect>","warehouse":"<path d=\"M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z\"></path><path d=\"M6 18h12\"></path><path d=\"M6 14h12\"></path><rect width=\"12\" height=\"12\" x=\"6\" y=\"10\"></rect>"};
+const ic=slot=>CUSTOM_ICONS[slot]?CUSTOM_ICONS[slot].replace("<svg",'<svg class="ic" aria-hidden="true"'):`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[SLOTS[slot]]||""}</svg>`;
+const LOGO=`<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#C99A2E" stroke-width="4" stroke-dasharray="66 8 22 8 50 9.4"/><circle cx="32" cy="32" r="19" fill="none" stroke="#C99A2E" stroke-width="1.5" stroke-dasharray="3 2 9 2 1.5 2" opacity=".7"/><path d="M24 24l8 8-8 8M35 41h7" fill="none" stroke="#E8BF5C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/* ================================================================
+   DATA FILES (built in; the data repo's copies replace them)
+   ================================================================ */
+const BUILTIN={"planes":{"version":1,"notes":"ids never change once used. traffic: quiet/standard/busy/metropolis. danger: calm/risky/deadly. waste is the Electronic/Magical share. names and species feed Performer auditions.","planes":[{"id":"alara","name":"Alara","traffic":"standard","danger":"risky","staples":["Action","History"],"waste":{"e":40,"m":60},"placeWords":["Bant","Grixis Wastes"],"names":[],"species":[]},{"id":"amonkhet","name":"Amonkhet","traffic":"standard","danger":"deadly","staples":["Sports","History"],"waste":{"e":30,"m":70},"placeWords":["Naktamun","the Hekma"],"names":[],"species":[]},{"id":"arcavios","name":"Arcavios","traffic":"busy","danger":"calm","staples":["Training","Comedy"],"waste":{"e":20,"m":80},"placeWords":["Strixhaven","the Biblioplex"],"names":[],"species":[]},{"id":"belenon","name":"Belenon","traffic":"standard","danger":"risky","staples":["Romance","History"],"waste":{"e":40,"m":60},"placeWords":["the Highlands","Kingsroad"],"names":[],"species":[]},{"id":"dominaria","name":"Dominaria","traffic":"busy","danger":"risky","staples":["History","Dramas"],"waste":{"e":50,"m":50},"placeWords":["Benalia","Tolaria"],"names":[],"species":[]},{"id":"eldraine","name":"Eldraine","traffic":"standard","danger":"risky","staples":["Romance","Family"],"waste":{"e":25,"m":75},"placeWords":["the Wilds","Ardenvale"],"names":[],"species":[]},{"id":"fiora","name":"Fiora","traffic":"standard","danger":"risky","staples":["Mystery","Luxury"],"waste":{"e":40,"m":60},"placeWords":["Paliano","the High City"],"names":[],"species":[]},{"id":"ikoria","name":"Ikoria","traffic":"quiet","danger":"deadly","staples":["Action","Nature"],"waste":{"e":30,"m":70},"placeWords":["Drannith","the Savai"],"names":[],"species":[]},{"id":"innistrad","name":"Innistrad","traffic":"standard","danger":"deadly","staples":["Mystery","Thrillers"],"waste":{"e":30,"m":70},"placeWords":["Thraben","Gavony"],"names":[],"species":[]},{"id":"ixalan","name":"Ixalan","traffic":"standard","danger":"deadly","staples":["Action","Heists"],"waste":{"e":35,"m":65},"placeWords":["Orazca","Rivals' Sea"],"names":[],"species":[]},{"id":"kaladesh","name":"Kaladesh","traffic":"busy","danger":"calm","staples":["Training","Crafting"],"waste":{"e":80,"m":20},"placeWords":["Ghirapur","the Aether Hub"],"names":[],"species":[]},{"id":"kaldheim","name":"Kaldheim","traffic":"standard","danger":"deadly","staples":["History","Action"],"waste":{"e":30,"m":70},"placeWords":["Ice Road","Longhall"],"names":[],"species":[]},{"id":"kamigawa","name":"Kamigawa","traffic":"busy","danger":"calm","staples":["Crafting","Lifestyle"],"waste":{"e":60,"m":40},"placeWords":["Eiganjo","Towashi"],"names":[],"species":[]},{"id":"kandoosh","name":"Kandoosh","traffic":"quiet","danger":"deadly","staples":["Heists","Travel"],"waste":{"e":30,"m":70},"placeWords":["the Overgrown Ruins","Sunken Vault"],"names":[],"species":[]},{"id":"lorwyn","name":"Lorwyn","traffic":"quiet","danger":"calm","staples":["Comedy","Family"],"waste":{"e":20,"m":80},"placeWords":["Kinsbaile","Goldmeadow"],"names":[],"species":[]},{"id":"mercadia","name":"Mercadia","traffic":"busy","danger":"risky","staples":["Heists","Luxury"],"waste":{"e":60,"m":40},"placeWords":["Mercadia City","Rishadan Port"],"names":[],"species":[]},{"id":"mirrodin","name":"Mirrodin","traffic":"standard","danger":"risky","staples":["Crafting","Action"],"waste":{"e":90,"m":10},"placeWords":["Taj-Nar","the Panopticon"],"names":[],"species":[]},{"id":"moag","name":"Moag","traffic":"quiet","danger":"calm","staples":["Travel","Lifestyle"],"waste":{"e":50,"m":50},"placeWords":["the Archipelago","Saltbreak Harbor"],"names":[],"species":[]},{"id":"muraganda","name":"Muraganda","traffic":"quiet","danger":"deadly","staples":["Nature","Action"],"waste":{"e":20,"m":80},"placeWords":["the Untamed Wilds","Boulder Run"],"names":[],"species":[]},{"id":"nauctis","name":"Nauctis","traffic":"standard","danger":"risky","staples":["Travel","Nature"],"waste":{"e":40,"m":60},"placeWords":["the Coral Spires","the Deep Current"],"names":[],"species":[]},{"id":"new-capenna","name":"New Capenna","traffic":"metropolis","danger":"risky","staples":["Heists","Dramas","Luxury"],"waste":{"e":60,"m":40},"placeWords":["the Gilded Mile","the Penthouse"],"names":[],"species":[]},{"id":"new-phyrexia","name":"New Phyrexia","traffic":"quiet","danger":"deadly","staples":["Action","Dramas"],"waste":{"e":85,"m":15},"placeWords":["the Furnace Layer","the Synod"],"names":[],"species":[]},{"id":"pyrulea","name":"Pyrulea","traffic":"standard","danger":"deadly","staples":["Action","History"],"waste":{"e":60,"m":40},"placeWords":["the Contested Line","Borderfort"],"names":[],"species":[]},{"id":"rath","name":"Rath","traffic":"quiet","danger":"deadly","staples":["Thrillers","Action"],"waste":{"e":70,"m":30},"placeWords":["the Stronghold","the Flowstone"],"names":[],"species":[]},{"id":"ravnica","name":"Ravnica","traffic":"metropolis","danger":"risky","staples":["Heists","Romance","Mystery"],"waste":{"e":50,"m":50},"placeWords":["the Tenth District","the Undercity"],"names":[],"species":[]},{"id":"regatha","name":"Regatha","traffic":"quiet","danger":"risky","staples":["Training","Lifestyle"],"waste":{"e":30,"m":70},"placeWords":["Keral Keep","the Ash Peaks"],"names":[],"species":[]},{"id":"segovia","name":"Segovia","traffic":"quiet","danger":"calm","staples":["Dramas","Romance"],"waste":{"e":40,"m":60},"placeWords":["the Old Court","Bloodline Hall"],"names":[],"species":[]},{"id":"serra-s-realm","name":"Serra's Realm","traffic":"quiet","danger":"calm","staples":["Luxury","Romance"],"waste":{"e":10,"m":90},"placeWords":["the Silver Halls","Serra's Spire"],"names":[],"species":[]},{"id":"shadowmoor","name":"Shadowmoor","traffic":"quiet","danger":"deadly","staples":["Thrillers","Dramas"],"waste":{"e":20,"m":80},"placeWords":["the Gloaming","Morrow Bridge"],"names":[],"species":[]},{"id":"shandalar","name":"Shandalar","traffic":"standard","danger":"risky","staples":["Training","Travel"],"waste":{"e":15,"m":85},"placeWords":["the Crossroads","Wanderer's Rest"],"names":[],"species":[]},{"id":"sol","name":"Sol Continuum","traffic":"metropolis","danger":"risky","staples":["Sports","Music","Dramas"],"waste":{"e":90,"m":10},"placeWords":["Atlanta","the Green Lagoon"],"names":[],"species":[]},{"id":"theros","name":"Theros","traffic":"busy","danger":"risky","staples":["Sports","History"],"waste":{"e":25,"m":75},"placeWords":["Meletis","Akros"],"names":[],"species":[]},{"id":"thunder-junction","name":"Thunder Junction","traffic":"standard","danger":"deadly","staples":["Heists","Action"],"waste":{"e":55,"m":45},"placeWords":["Omenport","Saddlebrush"],"names":[],"species":[]},{"id":"ulgrotha","name":"Ulgrotha","traffic":"quiet","danger":"deadly","staples":["Dramas","Thrillers"],"waste":{"e":30,"m":70},"placeWords":["the Blighted Fields","Koskun Falls"],"names":[],"species":[]},{"id":"vryn","name":"Vryn","traffic":"standard","danger":"calm","staples":["Training","History"],"waste":{"e":50,"m":50},"placeWords":["the Archive","the Mage-Ring"],"names":[],"species":[]},{"id":"wildfire","name":"Wildfire","traffic":"quiet","danger":"risky","staples":["Travel","Action"],"waste":{"e":40,"m":60},"placeWords":["the Open Frontier","the Ember Trail"],"names":[],"species":[]},{"id":"xerex","name":"Xerex","traffic":"quiet","danger":"calm","staples":["Romance","Music"],"waste":{"e":40,"m":60},"placeWords":["the Twilight Quarter","the Dimlit Market"],"names":[],"species":[]},{"id":"zendikar","name":"Zendikar","traffic":"standard","danger":"deadly","staples":["Action","Travel"],"waste":{"e":30,"m":70},"placeWords":["Sea Gate","Murasa"],"names":[],"species":[]},{"id":"zhalfir","name":"Zhalfir","traffic":"standard","danger":"calm","staples":["History","Luxury"],"waste":{"e":30,"m":70},"placeWords":["the Old Kingdom","Suq'Ata"],"names":[],"species":[]}]},"genres":{"version":1,"notes":"stat is the genre's Living Edit stat. adjectives, nouns and the shared verbs feed the title generator.","genres":[{"id":"action","name":"Action","stat":"reflexes","adjectives":[],"nouns":[]},{"id":"thrillers","name":"Thrillers","stat":"reflexes","adjectives":[],"nouns":[]},{"id":"mystery","name":"Mystery","stat":"intelligence","adjectives":[],"nouns":[]},{"id":"heists","name":"Heists","stat":"cool","adjectives":[],"nouns":[]},{"id":"sports","name":"Sports","stat":"body","adjectives":[],"nouns":[]},{"id":"history","name":"History","stat":"intelligence","adjectives":[],"nouns":[]},{"id":"training","name":"Training","stat":"technical","adjectives":[],"nouns":[]},{"id":"crafting","name":"Crafting","stat":"technical","adjectives":[],"nouns":[]},{"id":"cooking","name":"Cooking","stat":"technical","adjectives":[],"nouns":[]},{"id":"dramas","name":"Dramas","stat":"intelligence","adjectives":[],"nouns":[]},{"id":"romance","name":"Romance","stat":"cool","adjectives":[],"nouns":[]},{"id":"travel","name":"Travel","stat":"intelligence","adjectives":[],"nouns":[]},{"id":"nature","name":"Nature","stat":"body","adjectives":[],"nouns":[]},{"id":"comedy","name":"Comedy","stat":"cool","adjectives":[],"nouns":[]},{"id":"family","name":"Family","stat":"cool","adjectives":[],"nouns":[]},{"id":"adult","name":"Adult","stat":"body","adjectives":[],"nouns":[]},{"id":"lifestyle","name":"Lifestyle","stat":"body","adjectives":[],"nouns":[]},{"id":"music","name":"Music","stat":"reflexes","adjectives":[],"nouns":[]},{"id":"luxury","name":"Luxury","stat":"cool","adjectives":[],"nouns":[]}],"verbs":[]},"subjects":{"version":1,"subjects":[{"id":"ancient-ruins","name":"Ancient Ruins"},{"id":"arena-duel","name":"Arena Duel"},{"id":"grand-feast","name":"Grand Feast"},{"id":"sea-voyage","name":"Sea Voyage"},{"id":"mountain-climb","name":"Mountain Climb"},{"id":"dragon-encounter","name":"Dragon Encounter"},{"id":"night-market","name":"Night Market"},{"id":"royal-wedding","name":"Royal Wedding"},{"id":"courtroom","name":"Courtroom"},{"id":"storm","name":"Storm"},{"id":"train-robbery","name":"Train Robbery"},{"id":"race","name":"Race"},{"id":"concert","name":"Concert"},{"id":"battlefield","name":"Battlefield"},{"id":"rooftop-chase","name":"Rooftop Chase"},{"id":"bakery","name":"Bakery"},{"id":"monastery","name":"Monastery"},{"id":"masquerade-ball","name":"Masquerade Ball"},{"id":"deep-dive","name":"Deep Dive"},{"id":"desert-crossing","name":"Desert Crossing"},{"id":"first-love","name":"First Love"},{"id":"rivalry","name":"Rivalry"},{"id":"homecoming","name":"Homecoming"},{"id":"lost-treasure","name":"Lost Treasure"}]},"blueprints":{"version":1,"notes":"Fields in the Content Guide, section 3.","blueprints":[]},"recipes":{"version":1,"notes":"Fields in the Content Guide, section 4.","recipes":[]},"bds":{"version":1,"notes":"Fields in the Content Guide, section 5.","bds":[]},"models":{"version":1,"prefixes":[],"suffixes":[],"marks":[],"shells":[],"finishes":[],"flavor":[]},"institutions":{"version":1,"institutions":[]},"quirks":{"version":1,"quirks":[]}};
+const LISTS={planes:"planes",genres:"genres",subjects:"subjects",blueprints:"blueprints",recipes:"recipes",bds:"bds",models:null,institutions:"institutions",quirks:"quirks"};
+const DB={},DBSRC={};
+function setData(name,json,source){
+  const key=LISTS[name];
+  if(!json||typeof json!=="object")throw new Error(`${name}.json isn't a data file`);
+  if(key){if(!Array.isArray(json[key]))throw new Error(`${name}.json needs a "${key}" list`);
+    const seen=new Set();for(const x of json[key]){if(!x||typeof x.id!=="string"||!x.id)throw new Error(`${name}.json has an entry with no id`);if(seen.has(x.id))throw new Error(`${name}.json has two entries with the id "${x.id}"`);seen.add(x.id)}}
+  if(name==="planes"){for(const p of json.planes)if(!p.name||!p.traffic||!p.danger||!Array.isArray(p.staples)||!Array.isArray(p.placeWords)||!p.waste)throw new Error(`planes.json: "${p.id}" is missing a field`);if(!json.planes.some(p=>p.id==="sol"))throw new Error("planes.json needs Sol Continuum (id sol)")}
+  DB[name]=json;DBSRC[name]=source;
+}
+for(const k in LISTS)setData(k,BUILTIN[k],"built in");
+const planeDef=id=>DB.planes.planes.find(p=>p.id===id);
+const planeName=id=>planeDef(id)?.name||id;
+const dataCount=k=>LISTS[k]?DB[k][LISTS[k]].length:["prefixes","suffixes","marks","shells","finishes","flavor"].reduce((a,x)=>a+(DB[k][x]||[]).length,0);
+
+/* ================================================================
+   RULES THE SHELL NEEDS
+   ================================================================ */
+const STATS={body:"Body",reflexes:"Reflexes",technical:"Technical Ability",intelligence:"Intelligence",cool:"Cool"};
+const STAT_WORK={body:"Long clinic days and RAM overload",reflexes:"Surgical precision and speed",technical:"Fabrication, cars and droids",intelligence:"Editing, pathology and her OS",cool:"Contracts, licenses and deals"};
+const GROWTH=[["Nascent",1],["Honed",5],["Beta",10],["Alpha",20],["Omega",40],["Divine",80],["Cosmic",160],["Beyond",320]];
+const tierOf=lv=>GROWTH.filter(t=>lv>=t[1]).at(-1)[0];
+const statNeed=lv=>cfg().rafa.statXpStep*lv;
+const conceptNeed=lv=>cfg().rafa.conceptXpStep*lv;
+const CARS={locomotive:["Locomotive","Dimensional navigation"],residential:["Residential","Modest living quarters"],tender:["Tender","Holds 2,000 mana"],reception:["Reception","Check-in and rental counter"],medical:["Medical Suite","12 suites"],assembler:["Assembler","Print bays"],studio:["Studio","Braindance editing"],depot:["Depot","Storage and transporter pad"]};
+const CAR_ICON={studio:"studioCar"};
+
+/* ---------------- settings: every tunable, grouped; later milestones add their own ---------------- */
+const DEFAULT_SETTINGS={
+  clock:{wakeTime:480,lateHours:12,lateTimeMult:1.5,lateRamPct:25},
+  rafa:{ramBase:100,ramPerConcept:10,overloadPct:120,statXpStep:50,conceptXpStep:250},
+  save:{archiveKB:700,keepDays:60}
+};
+const SETTING_INFO=[
+  ["The clock",[["clock.wakeTime","Wake time","time"],["clock.lateHours","Hours awake before the penalty","h",1,24,1],["clock.lateTimeMult","Late hours: time ×","",1,5,.05],["clock.lateRamPct","Late hours: extra RAM","%",0,200,1]]],
+  ["Rafa",[["rafa.ramBase","Daily RAM at Concept 1","",10,1000,5],["rafa.ramPerConcept","RAM per Concept level","",0,100,1],["rafa.overloadPct","Overload ceiling","%",100,300,1],["rafa.statXpStep","Stat XP step (× level)","",1,1000,1],["rafa.conceptXpStep","Concept XP step (× level)","",1,5000,5]]],
+  ["Save size",[["save.archiveKB","Archive old Journal entries past","KB",100,900,10],["save.keepDays","Days of Journal to keep in the save","days",7,365,1]]]
+];
+const getPath=(o,p)=>p.split(".").reduce((a,k)=>a?.[k],o);
+function setPath(o,p,v){const ks=p.split("."),last=ks.pop();ks.reduce((a,k)=>a[k],o)[last]=v}
+const cfg=()=>S?S.settings:DEFAULT_SETTINGS;
+
+/* ================================================================
+   DATES AND SEEDED ROLLS (Build Spec §1, shared helpers)
+   ================================================================ */
+const parseD=d=>{const [y,m,dd]=d.split("-").map(Number);return new Date(Date.UTC(y,m-1,dd))};
+const isoD=dt=>dt.toISOString().slice(0,10);
+const todayISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const addDays=(d,n)=>{const x=parseD(d);x.setUTCDate(x.getUTCDate()+n);return isoD(x)};
+const daysBetween=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
+const fD=(d,o)=>parseD(d).toLocaleDateString(undefined,{timeZone:"UTC",...o});
+const fmtDate=d=>fD(d,{weekday:"short",month:"short",day:"numeric",year:"numeric"});
+const fmtShort=d=>fD(d,{weekday:"short",month:"short",day:"numeric"});
+const fmtMonth=m=>fD(m+"-01",{month:"long",year:"numeric"});
+const hhmm=min=>{const m=((Math.round(min)%1440)+1440)%1440;return `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`};
+/** 24-hour, as the clinic schedule writes it. Past midnight it stays on the same workday until End Day. */
+const fmtTime=min=>hhmm(min)+(min>=1440?` +${Math.floor(min/1440)}`:"");
+const fmtDur=min=>{min=Math.round(min);const h=Math.floor(min/60),m=min%60;return h?`${h} h${m?` ${m} min`:""}`:`${m} min`};
+function hash32(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}h+=h<<13;h^=h>>>7;h+=h<<3;h^=h>>>17;h+=h<<5;return h>>>0}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
+/** Seeded roll from the save seed, the date and a label. A label used again the same day gives the next roll in its sequence. */
+function rng(label){const n=S.rngUse[label]=(S.rngUse[label]||0)+1;return mulberry32(hash32(`${S.seed}|${S.date}|${label}|${n}`))()}
+/** Bucket method: the whole part is guaranteed, the remainder is rolled. */
+function rollCount(expected,label="count"){const w=Math.floor(expected);return w+(rng(label)<expected-w?1:0)}
+/** Pick a key from a weight table, skipping zero weights. */
+function weightedPick(weights,label="pick"){const e=Object.entries(weights).filter(([,w])=>w>0),tot=e.reduce((a,[,w])=>a+w,0);if(!tot)return null;let r=rng(label)*tot;for(const [k,w] of e)if((r-=w)<0)return k;return e.at(-1)[0]}
+/** 60 / 30 / 9 / 1 */
+function rarityRoll(label="rarity"){return weightedPick({Common:60,Uncommon:30,Rare:9,Mythic:1},label)}
+
+/* ================================================================
+   STATE (Build Spec §2)
+   ================================================================ */
+let S=null;
+const UI={tab:"clinic",modal:null,jMonth:null,jCat:"",exportDay:null,pq:"",pTraffic:"",pDanger:""};
+const newPlane=p=>({traffic:p.traffic,danger:p.danger,licenses:{RL:null,BL:null,WDP:null},machines:0,portAdoption:0,trend:[],exposure:0,demand:[],rigs:0,shop:[],visited:false});
+function freshState(start){
+  const set=clone(DEFAULT_SETTINGS),wake=set.clock.wakeTime,planes={};
+  for(const p of DB.planes.planes)planes[p.id]=newPlane(p);
+  Object.assign(planes.sol,{licenses:{RL:"free",BL:"free",WDP:"free"},portAdoption:10,visited:true});
+  if(planes.kamigawa)planes.kamigawa.licenses.RL=addDays(start,365);
+  let n=0;const car=(type,x={})=>({id:`car${++n}`,type,letter:null,upgrades:{},...x});
+  return {
+    meta:{app:APP,version:VERSION,created:Date.now(),savedAt:Date.now()},
+    seed:Math.floor(Math.random()*2**31),rngUse:{},
+    startDate:start,date:start,time:wake,awakeSince:wake,sceneMinutes:0,
+    rafa:{concept:{level:1,xp:0},ram:{used:0,reserved:0},
+      stats:Object.fromEntries(Object.keys(STATS).map(k=>[k,{level:1,xp:0}])),
+      perkPoints:Object.fromEntries(Object.keys(STATS).map(k=>[k,0])),perks:{},shards:0,collapsedUntil:null,flags:[]},
+    train:{cars:[car("locomotive"),car("residential"),car("tender"),car("reception"),car("medical",{letter:"A"}),car("assembler",{upgrades:{bays:1}}),car("studio"),car("depot",{small:true})],builds:[],penthouseTier:0,dockedAt:"sol",hopUntil:null},
+    stock:{material:200,mana:2000,manaCap:2000,empties:0,waste:{e:0,m:0},bars:{},cans:{},parts:{}},
+    cards:{blueprints:{},recipes:{},packs:[{type:"Blueprint",source:"Opening day"},{type:"BD",source:"Opening day"}]},
+    // Titles and Model names come from the content files, so the opening stock waits here until milestones 3 and 6 turn it into cards.
+    opening:{masters:{Common:8,Uncommon:3,Rare:1},copiesEach:3,players:{Common:30,Uncommon:10}},
+    library:{titles:{}},studio:{queue:[]},models:[],
+    clinic:{hours:{open:"09:00",close:"19:00"},requests:[],bookings:[],emergencies:[]},
+    performers:{roster:[],auditions:[],raws:[]},droids:[],planes,
+    bicu:{standing:0,standingXp:0,board:[],active:[],escrow:0,auction:null,pickups:[]},
+    institutions:{board:[],active:[]},
+    money:{treasury:9000,deposits:0,monthRevenue:0,monthExpense:0,ledger:[
+      {d:start,t:wake,text:"Rafa's savings",amt:1000,kind:"transfer"},{d:start,t:wake,text:"Odessa's gift",amt:3000,kind:"transfer"},{d:start,t:wake,text:"Xōchitl's investment: 10 PICs at 500 Cr",amt:5000,kind:"transfer"}]},
+    investors:[{name:"Xōchitl Cuautle",certificates:10,principal:5000,cap:7500,paid:0}],
+    encyclopedia:{seen:{}},journal:[],reports:[],processedDates:[],settings:set
+  };
+}
+/** Fill in anything a newer version added, without touching what's there. */
+function migrate(s){
+  if(!s||s.meta?.app!==APP||!/^\d{4}-\d\d-\d\d$/.test(s.date||"")||!Array.isArray(s.journal))throw new Error("That isn't a PreemOS save.");
+  const fill=(dst,src)=>{for(const k in src){if(dst[k]===undefined)dst[k]=clone(src[k]);else if(src[k]&&dst[k]&&typeof src[k]==="object"&&typeof dst[k]==="object"&&!Array.isArray(src[k])&&!Array.isArray(dst[k]))fill(dst[k],src[k])}};
+  const base=freshState(s.startDate||s.date);delete base.meta;delete base.seed;fill(s,base);
+  s.meta.version=VERSION;return s;
+}
+
+/* ---------------- journal ---------------- */
+const CATS=["System","Clock","Story","Rafa","Clinic","Rewind","Studio","Talent","Nightingale","Droids","Planes","Chow","Underworld","Contracts","Money"];
+function log(text,cat="System",t){S.journal.push({d:S.date,t:t??S.time,cat,text})}
+
+/* ================================================================
+   CLOCK AND RAM — time moves only when she acts, waits or plays a scene
+   ================================================================ */
+const awakeMins=()=>S.time-S.awakeSince;
+const isLate=()=>awakeMins()>=cfg().clock.lateHours*60;
+const ramMax=()=>cfg().rafa.ramBase+cfg().rafa.ramPerConcept*(S.rafa.concept.level-1);
+const ramCeil=()=>r2(ramMax()*cfg().rafa.overloadPct/100);
+function advance(min){
+  const was=isLate();S.time+=min;
+  if(!was&&isLate())log(`She's been awake ${cfg().clock.lateHours} hours: actions now take ${cfg().clock.lateTimeMult}× as long and cost ${cfg().clock.lateRamPct}% more RAM.`,"Clock",S.awakeSince+cfg().clock.lateHours*60);
+}
+/** What an action costs right now, late hours included. */
+function costNow(min,ram=0){const late=isLate(),c=cfg().clock;return {min:Math.round(late?min*c.lateTimeMult:min),ram:r2(late?ram*(1+c.lateRamPct/100):ram)}}
+/** Every action goes through here. Returns the real cost, or null if it would pass the overload ceiling. */
+function spend(min,ram=0){
+  const c=costNow(min,ram),R=S.rafa.ram;
+  if(c.ram>0&&R.used+R.reserved+c.ram>ramCeil()+1e-9){toast(`That needs ${nf(c.ram)} RAM. She'd pass her ${cfg().rafa.overloadPct}% ceiling.`);return null}
+  R.used=r2(R.used+c.ram);advance(c.min);if(c.ram>0)surge();return c;
+}
+function readMinutes(sel){const h=+$(sel)?.value;if(!(h>0&&h<=24)){toast("Enter a number of hours from 0.25 to 24.");return null}return Math.round(h*60)}
+function wait(min){log(`Waited ${fmtDur(min)}.`,"Clock");advance(min);commit();render()}
+/** A story scene moves the clock but doesn't count toward her hours awake. */
+function scene(min,note){S.time+=min;S.awakeSince+=min;S.sceneMinutes+=min;log(`Scene (${fmtDur(min)})${note?`: ${note}`:"."}`,"Story");commit();render()}
+
+/* ================================================================
+   END DAY — milestone 1 only advances the date; each later milestone adds its step (Build Spec §8)
+   ================================================================ */
+function endDay(){
+  if(!S)return;
+  if(S.processedDates.includes(S.date)){toast(`${fmtDate(S.date)} has already been processed.`);return}
+  const day=S.date,next=addDays(day,1),awake=awakeMins(),scenes=S.sceneMinutes;
+  log(`End Day at ${fmtTime(S.time)}.`,"Clock");
+  const lines=[`She worked and waited ${fmtDur(awake)}${awake>=cfg().clock.lateHours*60?", past her late-hours mark":""}.`];
+  if(scenes)lines.push(`Story scenes took ${fmtDur(scenes)}, not counted toward her hours awake.`);
+  S.reports.push({date:day,time:S.time,sections:[{title:"The day",lines}]});
+  S.processedDates.push(day);
+  S.date=next;S.time=cfg().clock.wakeTime;S.awakeSince=S.time;S.sceneMinutes=0;S.rngUse={};
+  log(`Woke at ${fmtTime(S.time)}, docked on ${planeName(S.train.dockedAt)}.`,"Clock");
+  UI.jMonth=null;UI.exportDay=day;UI.modal={type:"report",date:day};commit("endday");render();
+}
+
+/* ================================================================
+   SNAPSHOT AND EXPORT A DAY (Markdown)
+   ================================================================ */
+const mdPlane=id=>{const p=S.planes[id],d=planeDef(id);return `${planeName(id)} (${cap(d?.traffic||p.traffic)}, ${cap(d?.danger||p.danger)})`};
+function snapshotMD(){
+  const R=S.rafa,m=S.money,L=[];const P=x=>L.push(x);
+  P(`# PreemOS snapshot`);P(`${fmtDate(S.date)}, ${fmtTime(S.time)} · day ${daysBetween(S.startDate,S.date)+1} · docked on ${mdPlane(S.train.dockedAt)}`);P("");
+  P(`## Rafa`);P(`- Awake ${fmtDur(awakeMins())}${isLate()?" (late hours: slower actions, more RAM)":""}`);
+  P(`- RAM: ${nf(R.ram.used)} used, ${nf(R.ram.reserved)} reserved, of ${nf(ramMax())} (ceiling ${nf(ramCeil())})`);
+  P(`- Concept of Change: level ${R.concept.level} (${nf(R.concept.xp)} / ${nf(conceptNeed(R.concept.level))} XP)`);
+  P(`- Stats: ${Object.keys(STATS).map(k=>`${STATS[k]} ${R.stats[k].level} (${tierOf(R.stats[k].level)})`).join(", ")}`);
+  P(`- Shards of Mutability: ${R.shards}`);P("");
+  P(`## The Nightingale`);P(`- Cars: ${S.train.cars.map(carName).join(", ")}`);
+  P(`- Stock: ${nf(S.stock.material)} Material, ${nf(S.stock.mana)} / ${nf(S.stock.manaCap)} mana`);P(`- Unopened packs: ${packText()}`);P("");
+  P(`## Opening stock`);openingLines().forEach(x=>P(`- ${x}`));P("");
+  P(`## Money`);P(`- Treasury: ${cr(m.treasury)}`);S.investors.forEach(i=>P(`- ${i.name}: ${i.certificates} PICs, ${cr(i.paid)} paid of ${cr(i.cap)} cap`));P("");
+  P(`## Licenses`);Object.entries(S.planes).forEach(([id,p])=>{const t=licText(p);if(t!=="None")P(`- ${planeName(id)}: ${t}`)});
+  const J=S.journal.filter(e=>e.d===S.date);if(J.length){P("");P(`## Today's Journal`);J.forEach(e=>P(`- ${fmtTime(e.t)} — ${e.text}`))}
+  return L.join("\n");
+}
+const DAY_SECTIONS=["Clinic","Rewind","Studio","Talent","Chow","Droids","Underworld","Money"];
+function exportDayMD(d){
+  const L=[`# ${fmtDate(d)}`,`Chrome Dream Industries · day ${daysBetween(S.startDate,d)+1}`],J=S.journal.filter(e=>e.d===d),rep=S.reports.find(r=>r.date===d);
+  if(rep)for(const s of rep.sections)L.push("",`## ${s.title}`,...s.lines.map(x=>`- ${x}`));
+  for(const c of DAY_SECTIONS){const E=J.filter(e=>e.cat===c),M=c==="Money"?S.money.ledger.filter(x=>x.d===d):[];
+    if(E.length||M.length)L.push("",`## ${c}`,...M.map(x=>`- ${x.text}: ${x.amt>=0?"+":"−"}${cr(Math.abs(x.amt))}`),...E.map(e=>`- ${fmtTime(e.t)} — ${e.text}`))}
+  L.push("","## Journal",...(J.length?J.map(e=>`- ${fmtTime(e.t)} — ${e.text}`):["- Nothing recorded."]));
+  return L.join("\n");
+}
+
+/* ================================================================
+   SAVING — this browser, plus the private data repo on GitHub
+   ================================================================ */
+const LS={save:"preemos.save",gh:"preemos.gh",db:"preemos.db",dirty:"preemos.dirty",synced:"preemos.syncedAt",sha:"preemos.saveSha",tab:"preemos.tab"};
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){console.warn(e);return false}}
+let syncState="off",syncMsg="Not connected to GitHub",pushTimer=null,lsWarned=false;
+function saveLocal(dirty){
+  if(!S)return;
+  if(!lsSet(LS.save,S)&&!lsWarned){lsWarned=true;toast("This browser won't store the save. Export it from Settings before you close the page.",8000)}
+  if(dirty){lsSet(LS.dirty,true);if(GH.ready()){syncState="dirty";syncMsg="Unsynced changes";if(GH.mode()==="change"){clearTimeout(pushTimer);pushTimer=setTimeout(()=>GH.pushSave(),12000)}}}
+}
+/** Call after any change to the state. */
+function commit(reason){S.meta.savedAt=Math.max(Date.now(),(S.meta.savedAt||0)+1);saveLocal(true);if(reason==="endday"&&GH.ready()&&GH.mode()!=="manual")GH.pushSave()}
+const b64enc=s=>{const b=new TextEncoder().encode(s);let bin="";for(let i=0;i<b.length;i+=0x8000)bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(bin)};
+const b64dec=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,"")),c=>c.charCodeAt(0)));
+const fmtKB=n=>n>=1048576?`${(n/1048576).toFixed(1)} MB`:`${Math.max(1,Math.round(n/1024))} KB`;
+/** Keeps save.json small: past the size setting, old Journal entries and reports move to archive/journal-YYYY-MM.json. */
+async function archiveOld(){
+  const sv=cfg().save;if(JSON.stringify(S).length<sv.archiveKB*1024)return;
+  const cut=addDays(S.date,-sv.keepDays),byM={},slot=d=>byM[d.slice(0,7)]||(byM[d.slice(0,7)]={journal:[],reports:[]});
+  S.journal.filter(e=>e.d<cut).forEach(e=>slot(e.d).journal.push(e));S.reports.filter(r=>r.date<cut).forEach(r=>slot(r.date).reports.push(r));
+  if(!Object.keys(byM).length)return;
+  for(const m in byM){const path=`archive/journal-${m}.json`,old=await GH.get(path),A=old?.data||{journal:[],reports:[]},key=e=>`${e.d}|${e.t}|${e.text}`,seen=new Set(A.journal.map(key)),rs=new Set(A.reports.map(r=>r.date));
+    A.journal.push(...byM[m].journal.filter(e=>!seen.has(key(e))));A.reports.push(...byM[m].reports.filter(r=>!rs.has(r.date)));await GH.put(path,A,old?.sha,`Archive journal ${m}`)}
+  S.journal=S.journal.filter(e=>e.d>=cut);S.reports=S.reports.filter(r=>r.date>=cut);log(`Moved Journal entries from before ${fmtDate(cut)} to the archive folder in the data repo.`);saveLocal(false);
+}
+const GH={
+  cfg(){return lsGet(LS.gh,null)},
+  ready(){const c=this.cfg();return !!(c&&c.owner&&c.repo&&c.token)},
+  mode(){return this.cfg()?.mode||"change"},
+  base(){const c=this.cfg();return `https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`},
+  headers(){return {Authorization:"Bearer "+this.cfg().token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}},
+  async check(){
+    const r=await fetch(this.base(),{headers:this.headers(),cache:"no-store"});
+    if(r.status===401)throw new Error("GitHub didn't accept that token.");
+    if(r.status===404)throw new Error("GitHub can't find that repo with this token. Check the owner, the repo name and the token's access.");
+    if(!r.ok)throw new Error(`GitHub ${r.status} opening the repo.`);
+    return r.json();
+  },
+  async get(path){
+    const u=`${this.base()}/contents/${path}?ref=${encodeURIComponent(this.cfg().branch||"main")}`;
+    const r=await fetch(u,{headers:this.headers(),cache:"no-store"});
+    if(r.status===404)return null;
+    if(!r.ok)throw new Error(`GitHub ${r.status} reading ${path}.`);
+    const j=await r.json();let text;
+    if(j.content&&j.encoding==="base64")text=b64dec(j.content);
+    else{const x=await fetch(u,{headers:{...this.headers(),Accept:"application/vnd.github.raw+json"},cache:"no-store"});if(!x.ok)throw new Error(`GitHub ${x.status} reading ${path}.`);text=await x.text()}
+    try{return {data:JSON.parse(text),sha:j.sha}}catch{throw new Error(`${path} in the data repo isn't valid JSON.`)}
+  },
+  async put(path,data,sha,message){
+    const text=typeof data==="string"?data:JSON.stringify(data),body={message,content:b64enc(text),branch:this.cfg().branch||"main"};if(sha)body.sha=sha;
+    let r;for(let a=0;a<3;a++){r=await fetch(`${this.base()}/contents/${path}`,{method:"PUT",headers:{...this.headers(),"Content-Type":"application/json"},body:JSON.stringify(body)});if(r.status<500)break;if(a<2)await new Promise(z=>setTimeout(z,[1500,4000][a]))}
+    if(!r.ok){const e=new Error(`GitHub ${r.status} saving ${path} (${fmtKB(text.length)}).`);e.status=r.status;throw e}
+    return (await r.json()).content.sha;
+  },
+  /** Loads every data file. A bad file is skipped and named, so the others still load. */
+  async loadData(){
+    const bad=[],raw={},names=Object.keys(LISTS);let got=0;
+    const res=await Promise.all(names.map(k=>this.get(k+".json").catch(e=>({err:e}))));
+    res.forEach((x,i)=>{if(!x)return;try{if(x.err)throw x.err;setData(names[i],x.data,"data repo");raw[names[i]]=x.data;got++}catch(e){bad.push(e.message)}});
+    lsSet(LS.db,{...lsGet(LS.db,{}),...raw});if(S)migrate(S);return {got,bad};
+  },
+  async pullSave(force){
+    const rem=await this.get("save.json");if(!rem){lsSet(LS.sha,null);return "none"}
+    const inc=migrate(rem.data),remoteAt=inc.meta.savedAt||0,dirty=lsGet(LS.dirty,false);lsSet(LS.sha,rem.sha);
+    const take=()=>{S=inc;UI.jMonth=UI.exportDay=null;saveLocal(false);lsSet(LS.dirty,false);lsSet(LS.synced,remoteAt);return "loaded"};
+    if(force||!S||!dirty)return take();
+    if(remoteAt>lsGet(LS.synced,0)&&confirm(`GitHub has a newer save (${fmtDate(inc.date)}) and this browser has unsynced changes (${fmtDate(S.date)}).\n\nOK: load GitHub's save and drop this browser's changes.\nCancel: keep this browser's save. It will replace GitHub's on the next sync.`))return take();
+    lsSet(LS.synced,Math.max(remoteAt,lsGet(LS.synced,0)));return "kept";
+  },
+  async pushSave(){
+    if(!this.ready()||!S)return;clearTimeout(pushTimer);
+    if(this.busy){this.again=true;return}
+    this.busy=true;try{await this._push()}finally{this.busy=false}
+    if(this.again){this.again=false;return this.pushSave()}
+  },
+  async _push(){
+    syncState="busy";syncMsg="Saving to GitHub…";renderStatus();
+    try{
+      try{await archiveOld()}catch(e){console.warn("Archive skipped",e)}
+      const at=S.meta.savedAt,text=JSON.stringify(S),msg=`${S.date} ${fmtTime(S.time)}`;let sha=lsGet(LS.sha,null);
+      try{sha=await this.put("save.json",text,sha,msg)}
+      catch(e){
+        if(e.status!==409&&e.status!==422)throw e;
+        const rem=await this.get("save.json");
+        if(rem&&(rem.data?.meta?.savedAt||0)>lsGet(LS.synced,0)&&!confirm("GitHub's save changed since this browser last synced, maybe from another device. Replace it with this browser's save?"))throw new Error("Sync paused. Load GitHub's save or save again from Settings.");
+        sha=await this.put("save.json",text,rem?.sha,msg);
+      }
+      lsSet(LS.sha,sha);lsSet(LS.synced,at);
+      if(S.meta.savedAt===at){lsSet(LS.dirty,false);syncState="ok";syncMsg=`Saved to GitHub at ${new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})} · ${fmtKB(text.length)}`}
+      else{syncState="dirty";syncMsg="Unsynced changes"}   // she acted while the save was in flight; the timer sends it
+    }catch(e){syncState="err";syncMsg=e instanceof TypeError?"Couldn't reach GitHub. Your save is still in this browser.":e.message;console.error(e)}
+    renderStatus();
+  }
+};
+function renderStatus(){const el=$("#syncDot");if(el){el.className="sync "+syncState;el.title=syncMsg;el.setAttribute("aria-label","Sync: "+syncMsg)}const m=$("#syncMsg");if(m)m.textContent=syncMsg}
+
+/* ================================================================
+   THE GLYPH BAND — her OS scrolling behind the top bar
+   ================================================================ */
+function buildGlyphs(){
+  const r=mulberry32(616),W=1800,H=132,out=[],words=["ram.max","0x1F","change()","Δ","if (state != prev)","plane[616]","0110","return self","∂/∂t","edit.commit","0xC9","sync","revert()","1999","{ }"];
+  for(let y=16;y<H;y+=22){let x=r()*20;while(x<W-150){
+    if(r()<.4){const w=words[Math.floor(r()*words.length)];out.push(`<text x="${x.toFixed(0)}" y="${y}">${w.replace(/&/g,"&amp;").replace(/</g,"&lt;")}</text>`);x+=w.length*7+16}
+    else{const n=2+Math.floor(r()*5);for(let i=0;i<n;i++){let d="";const p=()=>`${(x+Math.floor(r()*3)*4).toFixed(0)} ${y-11+Math.floor(r()*4)*4}`;for(let s=0;s<2+r()*2;s++)d+=`M${p()}L${p()}L${p()}`;out.push(`<path d="${d}"/>`);x+=14}x+=12}}}
+  const svg=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none" stroke="#E8BF5C" stroke-width="1.4"><g font-family="Consolas,monospace" font-size="12">${out.join("").replace(/<text /g,'<text fill="#E8BF5C" stroke="none" ')}</g></svg>`;
+  $("#glyphs").innerHTML=`<div class="run">${svg}${svg}</div>`;
+}
+let surgeT=null;
+/** The band speeds up while she's spending RAM. */
+function surge(){const a=$("#glyphs .run")?.getAnimations?.()[0];if(!a)return;a.updatePlaybackRate(14);clearTimeout(surgeT);surgeT=setTimeout(()=>a.updatePlaybackRate(1),1800)}
+
+/* ================================================================
+   VIEWS
+   ================================================================ */
+const TABS=[["clinic","Clinic"],["rewind","Rewind"],["studio","Studio"],["talent","Talent"],["nightingale","Nightingale"],["droids","Droids"],["planes","Planes"],["chow","Chow"],["underworld","Underworld"],["contracts","Contracts"],["rafa","Rafa"],["encyclopedia","Encyclopedia"],["ledger","Ledger"],["settings","Settings"]];
+const soon=(m,t)=>`<div class="soon">${ic("soon")}<span>Milestone ${m}: ${t}</span></div>`;
+const carName=c=>c.type==="medical"?`Medical Suite Car ${c.letter}`:`${CARS[c.type]?.[0]||c.type} Car`.replace("Locomotive Car","Locomotive");
+const licText=p=>{const L=Object.entries(p.licenses).filter(([,v])=>v);if(!L.length)return "None";return L.every(([,v])=>v==="free")&&L.length===3?"All free (Krakoan business)":L.map(([k,v])=>`${k} ${v==="free"?"free":"until "+fmtDate(v)}`).join(", ")};
+const packText=()=>{const c={};S.cards.packs.forEach(p=>c[p.type]=(c[p.type]||0)+1);return Object.entries(c).map(([k,n])=>`${n} ${k}`).join(", ")||"none"};
+function openingLines(){const o=S.opening,m=Object.values(o.masters).reduce((a,b)=>a+b,0);return [`${m} BD masters (${Object.entries(o.masters).map(([r,n])=>`${n} ${r}`).join(", ")}), ${o.copiesEach} copies each`,`Players: ${Object.entries(o.players).map(([r,n])=>`${n} ${r}`).join(", ")}`]}
+function notices(){const N=[];
+  if(isLate())N.push(`She's been awake ${fmtDur(awakeMins())}: actions take ${cfg().clock.lateTimeMult}× as long and cost ${cfg().clock.lateRamPct}% more RAM.`);
+  if(syncState==="err")N.push(`GitHub sync: ${syncMsg}`);
+  if(S.cards.packs.length)N.push(`Unopened packs: ${packText()}. Opening arrives in milestone 3.`);return N}
+function ramBar(big){const R=S.rafa.ram,top=ramCeil(),pc=n=>Math.min(100,n/top*100);
+  return `<span class="rambar ${big?"big":""}"><i class="o" style="width:${100-pc(ramMax())}%"></i><i class="u" style="left:0;width:${pc(R.used)}%"></i><i class="r" style="left:${pc(R.used)}%;width:${pc(R.reserved)}%"></i>${R.used+R.reserved>ramMax()?`<i class="x" style="left:${pc(ramMax())}%;width:${pc(R.used+R.reserved)-pc(ramMax())}%"></i>`:""}</span>`}
+
+function renderTop(){
+  const dot=`<button id="syncDot" class="sync ${syncState}" data-tab="settings" title="${esc(syncMsg)}" aria-label="Sync: ${esc(syncMsg)}"></button>`,brand=`<div class="brand">${LOGO}<span>PreemOS</span>${dot}</div>`;
+  if(!S){$("#top").innerHTML=`<div class="row trow" style="padding-bottom:8px">${brand}<span class="grow"></span>${UI.tab==="settings"?`<button class="btn ghost" data-act="toStart">Back to start</button>`:""}</div>`;return}
+  const R=S.rafa,late=isLate(),n=notices().length,xp=(v,need)=>`<span class="bar"><i style="width:${Math.min(100,v/need*100)}%"></i></span>`;
+  $("#top").innerHTML=`<div class="row trow">${brand}
+    <button class="chip ${late?"late":""}" data-act="clock" title="${late?"Late hours: slower actions, more RAM":"Awake "+fmtDur(awakeMins())}. Open the clock.">${ic("clock")}${fmtShort(S.date)} <b>${fmtTime(S.time)}</b>${late?" Late hours":""}</button>
+    <button class="chip" data-tab="planes" title="Docked plane">${ic("dock")}${esc(planeName(S.train.dockedAt))}</button>
+    <button class="btn" data-act="endDay">${ic("endDay")}End Day</button><span class="grow"></span>
+    <button class="chip" data-act="notices" aria-label="Notifications: ${n}">${ic("bell")}${n?`<span class="n">${n}</span>`:""}</button>
+    <button class="chip" data-act="snapshot">${ic("snapshot")}Snapshot</button></div>
+  <div class="row trow">
+    <button class="ram" data-tab="rafa" title="RAM: ${nf(R.ram.used)} used, ${nf(R.ram.reserved)} reserved. Overload ceiling ${nf(ramCeil())}."><span class="lab"><span>${ic("ram")} RAM</span><b>${nf(R.ram.used+R.ram.reserved)} / ${nf(ramMax())}</b></span>${ramBar()}</button>
+    <button class="stat" data-tab="rafa" title="Concept of Change level ${R.concept.level}: ${nf(R.concept.xp)} / ${nf(conceptNeed(R.concept.level))} XP"><span>${ic("concept")} Concept</span><b>${R.concept.level}</b>${xp(R.concept.xp,conceptNeed(R.concept.level))}</button>
+    ${Object.keys(STATS).map(k=>{const s=R.stats[k];return `<button class="stat" data-tab="rafa" title="${STATS[k]} level ${s.level} (${tierOf(s.level)}): ${nf(s.xp)} / ${nf(statNeed(s.level))} XP" aria-label="${STATS[k]} ${s.level}">${ic(k)}<b>${s.level}</b>${xp(s.xp,statNeed(s.level))}</button>`}).join("")}
+    <span class="grow"></span>
+    <button class="chip" data-tab="ledger" title="Treasury">${ic("treasury")}<b>${cr(S.money.treasury)}</b></button>
+    <button class="chip" data-tab="nightingale" title="Mana in the Tender">${ic("mana")}<b>${nf(S.stock.mana)}</b> mana</button>
+    <button class="chip" data-tab="nightingale" title="Material">${ic("material")}<b>${nf(S.stock.material)}</b> Material</button>
+    <button class="chip" data-tab="rafa" title="Shards of Mutability">${ic("shards")}<b>${R.shards}</b><span>Shards</span></button></div>
+  <nav class="tabs" aria-label="Tabs">${TABS.map(([id,t])=>`<button class="${UI.tab===id?"cur":""}" ${UI.tab===id?'aria-current="page"':""} data-tab="${id}">${ic(id)}${t}</button>`).join("")}</nav>`;
+  $("nav.tabs .cur")?.scrollIntoView({block:"nearest",inline:"nearest"});
+}
+function startView(){return `<div class="start stack"><div>${LOGO}<h1>PreemOS</h1><p class="muted" style="text-align:center">Chrome Dream Industries, aboard the Nightingale</p></div>
+  <section class="panel"><h2>Open for business</h2><div class="fields"><label class="f">Opening date<input type="date" id="startDate" value="${todayISO()}"></label><button class="btn" data-act="begin">Begin</button></div>
+   <p class="small muted">Day 1 starts at 08:00 on Sol Continuum with 8 cars, 9,000 Cr, 200 Material and a full Tender.</p></section>
+  <section class="panel"><h2>Already have a save?</h2><p class="small muted">Connect GitHub in Settings to load it here, or import a save file.</p><div class="row"><button class="btn ghost" data-tab="settings">${ic("settings")}Settings</button><button class="btn ghost" data-act="import">${ic("upload")}Import save</button></div></section></div>`}
+
+const journalRows=J=>J.map(e=>`<div class="je"><time>${fmtTime(e.t)}</time><span>${esc(e.text)}</span></div>`).join("");
+function clockPanel(){const left=cfg().clock.lateHours*60-awakeMins();return `
+  <div class="row" style="gap:18px;align-items:flex-end"><span class="bigtime">${fmtTime(S.time)}</span><span class="small muted">Awake ${fmtDur(awakeMins())}<br>${left>0?`${fmtDur(left)} until late hours`:`Late hours: ${cfg().clock.lateTimeMult}× time, +${cfg().clock.lateRamPct}% RAM`}</span></div>
+  <span class="bar big" style="margin:12px 0"><i style="width:${Math.min(100,awakeMins()/(cfg().clock.lateHours*60)*100)}%"></i></span>
+  <h4>${ic("wait")} Wait</h4><div class="fields" style="margin-top:0">${[15,30,60].map(m=>`<button class="btn ghost" data-act="wait" data-min="${m}">${fmtDur(m)}</button>`).join("")}<label class="f">Hours<input type="number" id="waitH" min=".25" max="24" step=".25" value="2"></label><button class="btn ghost" data-act="waitH">Wait</button></div>
+  <h4>${ic("scene")} Story scene</h4><p class="tiny muted" style="margin:0">Moves the clock without counting toward her hours awake.</p><div class="fields"><label class="f">Hours<input type="number" id="sceneH" min=".25" max="24" step=".25" value="1"></label><label class="f" style="flex:1 1 180px">What happens (optional)<input type="text" id="sceneN" maxlength="300"></label><button class="btn ghost" data-act="scene">Play scene</button></div>`}
+function holds(icon,title,m,intro,items){return `<section class="panel"><div class="phead"><h2>${ic(icon)} ${title}</h2><span class="meta">Milestone ${m}</span></div><p class="muted">${intro}</p><h4>What goes here</h4><ul class="holds">${items.map(x=>`<li>${x}</li>`).join("")}</ul></section>`}
+
+const VIEWS={
+  clinic(){const J=S.journal.filter(e=>e.d===S.date),h=S.clinic.hours;return `<div class="grid gmain"><div class="stack">
+    ${S.train.cars.filter(c=>c.type==="medical").map(c=>{const suite=i=>`<div class="suite"><b>${esc(c.letter)}${i}</b>Free</div>`;return `<section class="panel"><div class="phead"><h2>${carName(c)}</h2><span class="meta">Clinic hours <span class="mono">${esc(h.open)}–${esc(h.close)}</span></span></div>
+     <div class="suites">${[1,2,3,4,5,6].map(suite).join("")}</div><div class="corridor">Corridor</div><div class="suites">${[7,8,9,10,11,12].map(suite).join("")}</div>
+     ${soon(5,"booking requests, work orders, emergencies and the print queue.")}</section>`}).join("")}</div>
+   <div class="stack"><section class="panel"><div class="phead"><h2>Today</h2><span class="meta">Day ${daysBetween(S.startDate,S.date)+1} · ${fmtDate(S.date)}</span></div>${clockPanel()}</section>
+    <section class="panel"><h3>Today's Journal</h3><div class="journal" style="max-height:260px">${journalRows([...J].reverse())}</div></section></div></div>`},
+  rewind(){return `<div class="grid g2">${holds("rewind","Rewind",6,"The braindance library and the rental counter in the Reception Car.",["Every title, with copies in and out and its Classic Level","The counter, for walk-in rentals","Players and the Models she designs","Trends and port adoption on each plane"])}<section class="panel"><h3>Ready for opening day</h3><ul class="holds">${openingLines().map(x=>`<li>${x}</li>`).join("")}</ul><p class="small muted" style="margin-top:10px">Titles and Model looks come from the content chat's files.</p></section></div>`},
+  studio(){return holds("studio","Studio Car",6,"Where raws become masters and masters become rental copies.",["The edit queue on her masters","The clone queue","Raws waiting from Performers (milestone 7)","Reconstructions"])},
+  talent(){return holds("talent","Talent",7,"The Performers she signs and records.",["Her roster, up to 3 to start","Three random auditions a week","Contracts, royalties and renewals","Fame and raws on the way"])},
+  nightingale(){const b=S.stock;return `<div class="stack"><section class="panel"><div class="phead"><h2>The Nightingale</h2><span class="meta">${plural(S.train.cars.length,"car")} · docked on ${esc(planeName(S.train.dockedAt))}</span></div>
+    <div class="train">${S.train.cars.map(c=>`<div class="car"><span class="ring">${ic(CAR_ICON[c.type]||c.type)}</span>${esc(carName(c))}<small>${c.type==="assembler"?plural(c.upgrades.bays||1,"print bay"):c.type==="depot"&&c.small?"Small: storage and pad":esc(CARS[c.type]?.[1]||"")}</small></div>`).join("")}</div>${soon(4,"building new cars, upgrades and the Penthouse.")}</section>
+   <div class="grid g2"><section class="panel"><h3>${ic("tender")} Tender</h3><p><span class="bigtime" style="font-size:26px">${nf(b.mana)}</span> <span class="muted">of ${nf(b.manaCap)} mana</span></p><span class="bar big"><i style="width:${b.mana/b.manaCap*100}%"></i></span></section>
+    <section class="panel"><h3>${ic("depot")} Depot</h3><dl class="kv"><dt>Material</dt><dd class="mono">${nf(b.material)}</dd><dt>Unopened packs</dt><dd>${packText()}</dd><dt>Players</dt><dd>${Object.entries(S.opening.players).map(([r,n])=>`${n} ${r}`).join(", ")}</dd><dt>BD masters</dt><dd class="mono">${Object.values(S.opening.masters).reduce((a,c)=>a+c,0)}</dd></dl></section></div></div>`},
+  droids(){return holds("droids","Droid tracker",8,"She has no B1s until the Droid Foundry is built.",["Each droid's serial, nickname, module color and status","The Foundry queue for chassis and modules","Assignments, swaps, breakdowns and repairs"])},
+  planes(){const q=UI.pq.toLowerCase(),all=DB.planes.planes,list=all.filter(p=>(!q||[p.name,...p.staples,...p.placeWords].join(" ").toLowerCase().includes(q))&&(!UI.pTraffic||p.traffic===UI.pTraffic)&&(!UI.pDanger||p.danger===UI.pDanger)).sort((a,b)=>(b.id===S.train.dockedAt)-(a.id===S.train.dockedAt)||a.name.localeCompare(b.name));
+   const sel=(id,cur,label,o)=>`<label class="f">${label}<select id="${id}"><option value="">All</option>${o.map(x=>`<option value="${x}" ${x===cur?"selected":""}>${cap(x)}</option>`).join("")}</select></label>`;
+   return `<div class="stack"><section class="panel"><div class="phead"><h2>Planes</h2><span class="meta">Showing ${list.length} of ${all.length}</span></div><div class="fields"><label class="f" style="flex:1 1 200px">Name, genre or place<input type="search" id="pq" value="${esc(UI.pq)}"></label>${sel("pTraffic",UI.pTraffic,"Traffic",["quiet","standard","busy","metropolis"])}${sel("pDanger",UI.pDanger,"Danger",["calm","risky","deadly"])}</div>${soon(10,"plane hops, buying licenses and waste jobs.")}</section>
+   <div class="pgrid">${list.map(p=>{const s=S.planes[p.id];return `<article class="plane ${p.id===S.train.dockedAt?"here":""}"><h3><span>${esc(p.name)}</span>${p.id===S.train.dockedAt?`<span class="tiny" style="color:var(--gold2)">${ic("dock")} Docked</span>`:""}</h3><span class="tag">${cap(esc(p.traffic))}</span> <span class="tag ${esc(p.danger)}">${cap(esc(p.danger))}</span>
+    <dl class="kv"><dt>Staples</dt><dd>${esc(p.staples.join(", "))}</dd><dt>Licenses</dt><dd>${esc(licText(s))}</dd><dt>Port adoption</dt><dd class="mono">${nf(s.portAdoption)}%</dd><dt>Exposure</dt><dd class="mono">${nf(s.exposure)}</dd><dt>Waste</dt><dd>${nf(p.waste.e)}% electronic, ${nf(p.waste.m)}% magical</dd><dt>Places</dt><dd>${esc(p.placeWords.join(", "))}</dd></dl></article>`}).join("")||`<p class="muted">No planes match. Clear a filter to see more.</p>`}</div></div>`},
+  chow(){return holds("chow","Chow Division",9,"Opens with the Droid Foundry.",["Galley and Apothecary stations and their recipes","Bars and ByteCans in stock","Vending orders and Weekly Demand","Containers out and returned"])},
+  underworld(){return holds("underworld","Underworld",11,"BICU contracts, no license needed.",["The contract board and what's due","Escrow and standing","The weekly auction","The Black network"])},
+  contracts(){return holds("contracts","Contracts",12,"Bulk clients and the creators who lease her rigs.",["The institution board","Rig leases","This week's studio shops"])},
+  rafa(){const R=S.rafa,need=conceptNeed(R.concept.level);return `<div class="stack"><div class="grid g2"><section class="panel"><div class="phead"><h2>Rafaela Citlali Toussaint Cuautle</h2><span class="meta">The Protean</span></div><dl class="kv"><dt>Concept of Change</dt><dd>Level <span class="mono">${R.concept.level}</span></dd><dt>XP to next level</dt><dd class="mono">${nf(R.concept.xp)} / ${nf(need)}</dd><dt>Shards of Mutability</dt><dd class="mono">${R.shards}</dd></dl><span class="bar big" style="margin-top:12px"><i style="width:${R.concept.xp/need*100}%"></i></span></section>
+    <section class="panel"><div class="phead"><h2>${ic("ram")} RAM</h2><span class="mono">${nf(R.ram.used+R.ram.reserved)} / ${nf(ramMax())}</span></div>${ramBar(true)}<dl class="kv"><dt>Used today</dt><dd class="mono">${nf(R.ram.used)}</dd><dt>Reserved for builds</dt><dd class="mono">${nf(R.ram.reserved)}</dd><dt>Overload ceiling</dt><dd class="mono">${nf(ramCeil())}</dd></dl></section></div>
+   <div class="sgrid">${Object.keys(STATS).map(k=>{const s=R.stats[k],n=statNeed(s.level);return `<div class="scard"><h3>${ic(k)} ${STATS[k]}</h3><div class="row" style="align-items:baseline"><span class="lv">${s.level}</span><span class="tag">${tierOf(s.level)}</span></div><p class="small muted" style="min-height:42px;margin:6px 0">${STAT_WORK[k]}</p><span class="bar"><i style="width:${s.xp/n*100}%"></i></span><span class="tiny muted mono">${nf(s.xp)} / ${nf(n)} XP</span></div>`}).join("")}</div>
+   ${soon(2,"earning XP, spending RAM, Growth Tier rewards, the five perk trees and Shards.")}</div>`},
+  encyclopedia(){return `<div class="grid g2">${holds("encyclopedia","Encyclopedia",3,"Her collection log.",["Every blueprint, recipe and BD title","Classic Level and Vintage Score","Performers, droids and planes she's met","Perks, with a gold ◆ on flavor perks"])}<section class="panel"><h3>Content loaded</h3>${dataTable()}</section></div>`},
+  ledger(){const m=S.money,months=[...new Set(S.journal.map(e=>e.d.slice(0,7)))].sort().reverse();if(!months.includes(UI.jMonth))UI.jMonth=months[0];
+   const J=S.journal.filter(e=>e.d.startsWith(UI.jMonth)&&(!UI.jCat||e.cat===UI.jCat)),days=[...new Set(J.map(e=>e.d))].reverse(),cats=CATS.filter(c=>S.journal.some(e=>e.cat===c)),allDays=[...new Set(S.journal.map(e=>e.d))].reverse();if(!allDays.includes(UI.exportDay))UI.exportDay=allDays[0];
+   return `<div class="grid gmain"><section class="panel"><div class="phead"><h2>Journal</h2></div><div class="fields"><label class="f">Month<select id="jMonth">${months.map(x=>`<option value="${x}" ${x===UI.jMonth?"selected":""}>${fmtMonth(x)}</option>`).join("")}</select></label><label class="f">Kind<select id="jCat"><option value="">Everything</option>${cats.map(c=>`<option ${c===UI.jCat?"selected":""}>${c}</option>`).join("")}</select></label></div>
+     <div class="journal">${days.map(d=>`<div class="jday">${fmtDate(d)}</div>${journalRows(J.filter(e=>e.d===d))}`).join("")||`<p class="muted">Nothing of this kind that month.</p>`}</div></section>
+   <div class="stack"><section class="panel"><h2>Money</h2><dl class="kv"><dt>Treasury</dt><dd class="mono">${cr(m.treasury)}</dd><dt>Deposits held</dt><dd class="mono">${cr(m.deposits)}</dd></dl><div class="scrollx" style="margin-top:10px"><table><tr><th>Investor</th><th class="r">PICs</th><th class="r">Paid / cap</th></tr>${S.investors.map(i=>`<tr><td>${esc(i.name)}</td><td class="r mono">${i.certificates}</td><td class="r mono">${nf(i.paid)} / ${cr(i.cap)}</td></tr>`).join("")}</table></div>
+     <h4 style="margin-top:14px">Entries</h4><table>${m.ledger.slice(-12).reverse().map(x=>`<tr><td>${esc(x.text)}</td><td class="r mono" style="white-space:nowrap">${x.amt>=0?"+":"−"}${cr(Math.abs(x.amt))}</td></tr>`).join("")}</table>${soon(13,"PIC payouts, month close and mana auto-buy.")}</section>
+    <section class="panel"><h3>Reports and export</h3><div class="fields"><label class="f">Day<select id="exportDay">${allDays.map(d=>`<option value="${d}" ${d===UI.exportDay?"selected":""}>${fmtDate(d)}</option>`).join("")}</select></label><button class="btn" data-act="exportDay">Export a day</button><button class="btn ghost" data-act="report" ${S.reports.some(r=>r.date===UI.exportDay)?"":"disabled"}>End Day report</button></div></section></div></div>`},
+  settings(){const g=GH.cfg()||{},opt=(v,t)=>`<option value="${v}" ${(g.mode||"change")===v?"selected":""}>${t}</option>`;return `<div class="grid g2"><div class="stack">
+   <section class="panel"><h2>GitHub sync</h2><p class="small" id="syncMsg" aria-live="polite">${esc(syncMsg)}</p><p class="small muted">Your save and content files live in a private repo. The token is kept in this browser only. Use a fine-grained token limited to that repo, with Contents set to Read and write.</p>
+    <div class="fields"><label class="f">Owner<input id="ghOwner" value="${esc(g.owner||"8BitBoar")}" autocapitalize="off" spellcheck="false"></label><label class="f">Repo<input id="ghRepo" value="${esc(g.repo||"preemos-data")}" autocapitalize="off" spellcheck="false"></label><label class="f">Branch<input id="ghBranch" value="${esc(g.branch||"main")}" style="width:100px"></label></div>
+    <div class="fields"><label class="f" style="flex:1 1 220px">Token<input type="password" id="ghToken" value="${esc(g.token||"")}" autocomplete="off" placeholder="github_pat_…"></label><label class="f">Sync<select id="ghMode">${opt("change","After changes")}${opt("endday","After End Day")}${opt("manual","Only when I press save")}</select></label></div>
+    <div class="row"><button class="btn" data-act="ghConnect">Save and connect</button><button class="btn ghost" data-act="ghPush" ${GH.ready()&&S?"":"disabled"}>Save to GitHub now</button><button class="btn ghost" data-act="ghPull" ${GH.ready()?"":"disabled"}>Load from GitHub</button><button class="btn ghost" data-act="ghForget" ${g.token?"":"disabled"}>Forget token</button></div></section>
+   <section class="panel"><h2>Save file</h2><p class="small muted">A copy that doesn't depend on GitHub or this browser.</p><div class="row"><button class="btn ghost" data-act="export" ${S?"":"disabled"}>${ic("download")}Export save</button><button class="btn ghost" data-act="import">${ic("upload")}Import save</button><button class="btn danger" data-act="reset" ${S?"":"disabled"}>Start over</button></div></section>
+   <section class="panel"><h2>Content files</h2>${dataTable()}<div class="row" style="margin-top:12px"><button class="btn ghost" data-act="ghData" ${GH.ready()?"":"disabled"}>Reload from GitHub</button><button class="btn ghost" data-act="dataFiles">Load files from this device</button></div></section></div>
+   ${S?`<section class="panel"><div class="phead"><h2>Numbers</h2><button class="btn ghost" data-act="defaults">Reset to defaults</button></div><p class="small muted">Changes apply from now on and never rewrite past days. Each milestone adds its own numbers here.</p>
+    ${SETTING_INFO.map(([t,rows])=>`<h4 style="margin-top:14px">${t}</h4><table>${rows.map(([p,l,u,min,max,step])=>`<tr><td><label for="s-${p}">${l}</label></td><td class="r" style="white-space:nowrap">${u==="time"?`<input type="time" id="s-${p}" data-set="${p}" value="${hhmm(getPath(S.settings,p))}">`:`<input type="number" id="s-${p}" data-set="${p}" min="${min}" max="${max}" step="${step}" value="${getPath(S.settings,p)}"> <span class="muted small">${u}</span>`}</td></tr>`).join("")}</table>`).join("")}</section>`:""}</div>`}
+};
+function dataTable(){return `<table><tr><th>File</th><th class="r">Entries</th><th>From</th></tr>${Object.keys(LISTS).map(k=>`<tr><td class="mono">${k}.json</td><td class="r mono">${dataCount(k)}</td><td class="muted">${DBSRC[k]}</td></tr>`).join("")}</table>`}
+
+/* ---------------- pop-ups ---------------- */
+let lastFocus=null;
+function renderModal(){
+  const M=UI.modal,el=$("#modal");if(!M){if(el.innerHTML){el.innerHTML="";document.body.style.overflow="";if(lastFocus)document.querySelector(lastFocus)?.focus();lastFocus=null}return}
+  let title="",body="";
+  if(M.type==="clock"){title="The clock";body=clockPanel()}
+  if(M.type==="notices"){const N=notices();title="Notifications";body=N.length?`<ul>${N.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<p class="muted">Nothing needs her right now.</p>`}
+  if(M.type==="md"){title=M.title;body=`<textarea id="mdText" readonly aria-label="${esc(M.title)}">${esc(M.text)}</textarea><div class="row" style="margin-top:10px"><button class="btn" data-act="copyMd">Copy</button><button class="btn ghost" data-act="saveMd">${ic("download")}Download .md</button></div>`}
+  if(M.type==="report"){const r=S.reports.find(x=>x.date===M.date);title=`End Day: ${fmtDate(M.date)}`;body=(r?.sections||[]).map(s=>`<h4>${esc(s.title)}</h4><ul>${s.lines.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`).join("")+`<p class="muted">It's now ${fmtDate(S.date)}, ${fmtTime(S.time)}.</p><button class="btn" data-act="closeModal">Done</button>`}
+  if(M.type==="credits"){title="Credits";body=`<p>Icons are from <a href="https://lucide.dev" target="_blank" rel="noopener">Lucide</a>, © Lucide Contributors, used under the ISC License. Parts of Lucide come from Feather, © Cole Bemis, under the MIT License.</p><p class="muted">The PreemOS mark and glyphs are drawn for this tool.</p>`}
+  const open=!!el.innerHTML;
+  el.innerHTML=`<div class="modal-bg" data-bg><div class="modal panel" role="dialog" aria-modal="true" aria-labelledby="mTitle" tabindex="-1"><div class="phead"><h2 id="mTitle">${esc(title)}</h2><button class="btn ghost" data-act="closeModal" aria-label="Close">${ic("close")}</button></div>${body}</div></div>`;
+  document.body.style.overflow="hidden";if(!open)el.querySelector(".modal").focus();
+}
+function render(){renderTop();$("#app").innerHTML=S?(VIEWS[UI.tab]||VIEWS.clinic)():UI.tab==="settings"?VIEWS.settings():startView();$("#foot").innerHTML=`PreemOS ${VERSION} · milestone ${MILESTONE} · <a href="#" data-act="credits">Credits</a>`;renderModal()}
+function go(t){UI.tab=t;UI.modal=null;lsSet(LS.tab,t);render();scrollTo(0,0)}
+
+/* ================================================================
+   ACTIONS
+   ================================================================ */
+async function connect(){
+  const v=id=>$(id).value.trim(),c={owner:v("#ghOwner"),repo:v("#ghRepo"),branch:v("#ghBranch")||"main",token:v("#ghToken"),mode:$("#ghMode").value},old=GH.cfg();
+  if(!c.owner||!c.repo||!c.token){toast("Fill in the owner, repo and token.");return}
+  if(!old||old.owner!==c.owner||old.repo!==c.repo||(old.branch||"main")!==c.branch){lsSet(LS.sha,null);lsSet(LS.synced,0)}
+  lsSet(LS.gh,c);syncState="busy";syncMsg="Connecting…";renderStatus();
+  try{
+    const repo=await GH.check();if(repo.private===false)toast("That repo is public, so anyone can read your save. Make it private on GitHub.",8000);
+    const d=await GH.loadData(),r=await GH.pullSave(false);
+    if(r==="loaded"){syncState="ok";syncMsg="Loaded the save from GitHub"}else if(S)await GH.pushSave();else{syncState="ok";syncMsg="Connected. No save there yet"}
+    if(d.bad.length)toast(`Skipped: ${d.bad.join(" ")}`,9000);
+  }catch(e){syncState="err";syncMsg=e instanceof TypeError?"Couldn't reach GitHub. Check your connection.":e.message}
+  render();
+}
+const ACT={
+  begin(){const d=$("#startDate").value;if(!d){toast("Pick an opening date.");return}S=freshState(d);log("Chrome Dream Industries opened aboard the Nightingale, docked on Sol Continuum.");UI.tab="clinic";commit();render()},
+  toStart(){go("clinic")},endDay,
+  clock(){UI.modal={type:"clock"};render()},notices(){UI.modal={type:"notices"};render()},credits(){UI.modal={type:"credits"};render()},closeModal(){UI.modal=null;renderModal()},
+  wait(b){wait(+b.dataset.min)},
+  waitH(b){const m=scopeMin(b,"#waitH");if(m)wait(m)},
+  scene(b){const m=scopeMin(b,"#sceneH");if(m)scene(m,b.closest(".fields").querySelector("#sceneN").value.trim())},
+  snapshot(){UI.modal={type:"md",title:"Snapshot",text:snapshotMD(),file:`preemos-snapshot-${S.date}.md`};render()},
+  exportDay(){UI.modal={type:"md",title:`Export: ${fmtDate(UI.exportDay)}`,text:exportDayMD(UI.exportDay),file:`preemos-${UI.exportDay}.md`};render()},
+  report(){UI.modal={type:"report",date:UI.exportDay};render()},
+  async copyMd(){const t=$("#mdText");try{await navigator.clipboard.writeText(t.value)}catch{t.select();document.execCommand("copy")}toast("Copied")},
+  saveMd(){download(UI.modal.file,UI.modal.text,"text/markdown")},
+  export(){download(`preemos-save-${S.date}.json`,JSON.stringify(S))},import(){$("#importFile").click()},dataFiles(){$("#dataFiles").click()},
+  reset(){if(!confirm(`Start over? This erases the save in this browser${GH.ready()?", and the new one replaces the save on GitHub at the next sync":""}. Export a copy first if you want to keep it.`))return;clearTimeout(pushTimer);S=null;try{localStorage.removeItem(LS.save)}catch{}lsSet(LS.dirty,false);go("clinic")},
+  defaults(){if(!confirm("Reset every number in Settings to its default?"))return;S.settings=clone(DEFAULT_SETTINGS);log("Settings reset to defaults.");commit();render()},
+  ghConnect:connect,
+  async ghPush(){await GH.pushSave();toast(syncMsg)},
+  async ghPull(){if(S&&!confirm("Load GitHub's save? It replaces the one in this browser."))return;try{const r=await GH.pullSave(true);syncState="ok";syncMsg=r==="none"?"No save on GitHub yet":"Loaded the save from GitHub"}catch(e){syncState="err";syncMsg=e.message}render();toast(syncMsg)},
+  async ghData(){try{const d=await GH.loadData();toast(d.bad.length?`Loaded ${d.got}. Skipped: ${d.bad.join(" ")}`:`Loaded ${plural(d.got,"file")}.`,d.bad.length?9000:3000)}catch(e){toast(e.message)}render()},
+  ghForget(){const c=GH.cfg();if(c){delete c.token;lsSet(LS.gh,c)}clearTimeout(pushTimer);syncState="off";syncMsg="Not connected to GitHub";render()}
+};
+/** The clock controls appear on the Clinic tab and in the pop-up, so read the field beside the button. */
+function scopeMin(b,sel){const f=b.closest(".fields").querySelector(sel),h=+f.value;if(!(h>=.25&&h<=24)){toast("Enter hours from 0.25 to 24.");f.focus();return null}return Math.round(h*60)}
+document.addEventListener("click",ev=>{
+  if(ev.target.matches("[data-bg]")){UI.modal=null;renderModal();return}
+  const b=ev.target.closest("[data-act],[data-tab]");if(!b||b.disabled)return;if(b.tagName==="A")ev.preventDefault();
+  if(b.dataset.tab){go(b.dataset.tab);return}
+  const had=UI.modal;ACT[b.dataset.act]?.(b);if(!had&&UI.modal)lastFocus=`[data-act="${b.dataset.act}"]`;
+});
+document.addEventListener("keydown",ev=>{
+  if(!UI.modal)return;if(ev.key==="Escape"){UI.modal=null;renderModal();return}
+  if(ev.key==="Tab"){const f=[...$("#modal").querySelectorAll("button,input,select,textarea,a[href]")].filter(x=>!x.disabled);if(!f.length)return;const a=document.activeElement;if(ev.shiftKey&&(a===f[0]||!f.includes(a))){ev.preventDefault();f.at(-1).focus()}else if(!ev.shiftKey&&a===f.at(-1)){ev.preventDefault();f[0].focus()}}
+});
+document.addEventListener("input",ev=>{if(ev.target.id!=="pq")return;UI.pq=ev.target.value;const at=ev.target.selectionStart;$("#app").innerHTML=VIEWS.planes();const n=$("#pq");n.focus();try{n.setSelectionRange(at,at)}catch{}});
+document.addEventListener("change",async ev=>{
+  const t=ev.target;
+  if(["jMonth","jCat","exportDay","pTraffic","pDanger"].includes(t.id)){UI[t.id]=t.value;render();document.getElementById(t.id)?.focus();return}
+  if(t.dataset.set){const p=t.dataset.set,row=SETTING_INFO.flatMap(x=>x[1]).find(r=>r[0]===p);let v;
+    if(row[2]==="time"){if(!t.value){render();return}const [h,m]=t.value.split(":").map(Number);v=h*60+m}else{v=t.value===""?NaN:+t.value;if(!(v>=row[3]&&v<=row[4])){toast(`${row[1]} goes from ${row[3]} to ${row[4]}.`);render();return}}
+    setPath(S.settings,p,v);log(`Setting changed: ${row[1]} is now ${row[2]==="time"?hhmm(v):v+(row[2]==="%"?"%":row[2]?" "+row[2]:"")}.`);commit();render();document.getElementById(t.id)?.focus();return}
+  if(t.id==="importFile"){const f=t.files[0];t.value="";if(!f)return;try{const s=migrate(JSON.parse(await f.text()));if(S&&!confirm(`Import the save from ${fmtDate(s.date)}? It replaces the one in this browser.`))return;S=s;UI.tab="clinic";UI.jMonth=UI.exportDay=null;log("Save imported from a file.");commit();render();toast("Save imported")}catch(e){toast(e instanceof SyntaxError?"That file isn't valid JSON.":e.message,5000)}return}
+  if(t.id==="dataFiles"){const fs=[...t.files];t.value="";const ok=[],bad=[],raw=lsGet(LS.db,{});for(const f of fs){const k=f.name.replace(/( ?\(\d+\))?\.json$/i,"").toLowerCase();try{if(!(k in LISTS))throw new Error(`${f.name} isn't one of the content files.`);const j=JSON.parse(await f.text());setData(k,j,"this device");raw[k]=j;ok.push(k)}catch(e){bad.push(e instanceof SyntaxError?`${f.name} isn't valid JSON.`:e.message)}}
+    lsSet(LS.db,raw);if(S){migrate(S);saveLocal(false)}render();toast([ok.length?`Loaded ${ok.join(", ")}.`:"",...bad].filter(Boolean).join(" "),bad.length?8000:3000)}
+});
+
+/* ================================================================
+   START
+   ================================================================ */
+(async function boot(){
+  buildGlyphs();
+  for(const [k,j] of Object.entries(lsGet(LS.db,{})||{}))if(k in LISTS)try{setData(k,j,"saved copy")}catch(e){console.warn(e)}
+  const local=lsGet(LS.save,null);if(local)try{S=migrate(local)}catch(e){console.error(e);toast("The save in this browser couldn't be read. Import a backup from Settings.",8000)}
+  const t=lsGet(LS.tab,"clinic");UI.tab=S&&VIEWS[t]?t:"clinic";render();
+  if(GH.ready()){syncState="busy";syncMsg="Checking GitHub…";renderStatus();
+    try{const d=await GH.loadData(),r=await GH.pullSave(false);if(r==="loaded"){syncState="ok";syncMsg="Loaded the save from GitHub"}else if(lsGet(LS.dirty,false)&&S){syncState="dirty";syncMsg="Unsynced changes";if(GH.mode()==="change")GH.pushSave()}else{syncState="ok";syncMsg="Connected to GitHub"}
+      if(d.bad.length)toast(`Skipped: ${d.bad.join(" ")}`,9000)}
+    catch(e){syncState="err";syncMsg=e instanceof TypeError?"Couldn't reach GitHub. Your save is still in this browser.":e.message}
+    render()}
+})();
+</script>
+</body>
+</html>
