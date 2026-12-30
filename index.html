@@ -180,7 +180,7 @@ footer{max-width:1260px;margin:0 auto;padding:0 16px 80px;font-size:12.5px;color
    PreemOS — Rafa's tool. Milestones 1 to 5: the shell, Rafa herself, her cards, the Nightingale and the Clinic.
    Rules: Rafaela Toussaint Cuautle Dump Doc. Order and defaults: PreemOS Build Spec.
    ================================================================ */
-const APP="preemos",VERSION="0.5.2",MILESTONE=5;
+const APP="preemos",VERSION="0.5.3",MILESTONE=5;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -1601,7 +1601,7 @@ document.addEventListener("change",async ev=>{
    THE CARD CONVERTER — a Magic card becomes a Rafa card (Content Guide §8).
    Queued cards go to intake.json in the data repo for the content chat; she can also finish one here.
    ================================================================ */
-const INTAKE_NOTE="Magic cards queued in PreemOS for the content chat. Turn each entry into one original card for Rafa, following the Content Guide: a new name, flavor line and description. Never reuse the card's rules text or flavor text; they're here only as inspiration. Keep the numbers and choices already filled in. 'chat' means the chat decides. An entry with \"random\": true had its choices rolled on purpose, so they may not match the Magic card: keep them and find an idea that joins the two. A BD's subject must fit its genre: see the project doc Rafaela_Subjects_and_Genres. Return the finished cards as one JSON block and copy each entry's id into a \"from\" field, so PreemOS can clear it from the queue. Eli pastes the block into Settings > Add cards.";
+const INTAKE_NOTE="Magic cards queued in PreemOS for the content chat. Turn each entry into one original card for Rafa, following the Content Guide: a new name, flavor line and description. Never reuse the card's rules text or flavor text; they're here only as inspiration. Keep the numbers and choices already filled in. 'chat' means the chat decides. An entry with \"random\": true had its choices rolled on purpose, so they may not match the Magic card (its rarity does): keep them and find an idea that joins the two. A BD's subject must fit its genre: see the project doc Rafaela_Subjects_and_Genres. Return the finished cards as one JSON block and copy each entry's id into a \"from\" field, so PreemOS can clear it from the queue. Eli pastes the block into Settings > Add cards.";
 const BECOMES={chat:"Let the chat decide",blueprint:"Blueprint",bd:"BD master",bar:"ChowBytes bar",bytecan:"ByteCan"};
 const BFILE={blueprint:"blueprints",bd:"bds",bar:"recipes",bytecan:"recipes"};
 const CAN_EFFECTS=["healing","antidote","cleanse_curse","cure_disease","clear_lungs"];
@@ -1631,7 +1631,7 @@ function fromScry(s){
   c.name=s.name||"";c.type=s.type_line||F.map(f=>f.type_line).join(" // ");c.text=F.map(f=>f.oracle_text||"").filter(Boolean).join("\n//\n");c.cardFlavor=F.map(f=>f.flavor_text||"").filter(Boolean).join("\n//\n");
   c.rarity={common:"Common",uncommon:"Uncommon",rare:"Rare",mythic:"Mythic"}[s.rarity]||"Rare";
   c.scry={set:s.set_name||"",code:s.set||"",link:String(s.scryfall_uri||"").split("?")[0],art:/^https:\/\/cards\.scryfall\.io\//.test(art)?art:""};
-  c.printed=c.rarity;return cvRandom()?randomize(c):suggest(c)}
+  return cvRandom()?randomize(c):suggest(c)}
 function suggest(c){
   const t=c.type.toLowerCase(),front=t.split("//")[0],n=c.name.toLowerCase(),x=c.text.toLowerCase(),all=`${n} ${x}`;c.genres=["chat","",""];
   const bd=(g,g2)=>{c.becomes="bd";c.genres=[g||"chat",g2||"",""]};
@@ -1656,11 +1656,11 @@ function suggest(c){
   if(c.becomes==="bytecan")c.effect=/poison|antidote|venom/.test(all)?"antidote":/curse/.test(all)?"cleanse_curse":/disease|plague|infect/.test(all)?"cure_disease":"healing";
   const named=DB.planes.planes.find(p=>p.id!=="sol"&&new RegExp(`\\b${p.name.replace(/[^\w ]/g,".")}\\b`,"i").test(`${c.name} ${c.type}`));
   c.plane=(named||planeDef(SET_PLANE[c.scry?.code])||{}).name||"chat";c.flaw=pick(Object.keys(FLAWS));c.price=rollPrice(c.becomes,c.rarity);fitGenres(c);return c}
-/** Randomize everything: ignores what the Magic card says and rolls every choice, still inside Rafa's rules. The card's name, text and her notes stay. */
+/** Randomize everything: ignores what the Magic card says and rolls every choice but rarity, still inside Rafa's rules. The card's rarity, name, text and her notes stay. */
 const cvRandom=()=>!!lsGet("preemos.cvRandom",false);
 const pickSome=(L,n)=>{const a=[...L],o=[];while(o.length<n&&a.length)o.push(a.splice(Math.floor(Math.random()*a.length),1)[0]);return o};
 function randomize(c){
-  const x=Math.random()*100,G=DB.genres.genres.map(g=>g.name);c.random=true;c.becomes=pick(["blueprint","bd","bar","bytecan"]);c.rarity=x<60?"Common":x<90?"Uncommon":x<99?"Rare":"Mythic";c.plane=pick(DB.planes.planes).name;
+  const G=DB.genres.genres.map(g=>g.name);c.random=true;c.becomes=pick(["blueprint","bd","bar","bytecan"]);c.plane=pick(DB.planes.planes).name;
   c.family=pick(FAMILIES);c.location=c.family==="Dreamcatcher"?"Frontal Cortex":c.family==="BD Port"?pick(["Frontal Cortex","Core Processor"]):pick(Object.keys(LOCATIONS));
   const own=FAM_CLIENTS[c.family],most=[...own,...pickSome(CLIENTS.filter(k=>!own.includes(k)),3-own.length)].slice(0,own.length+Math.floor(Math.random()*(4-own.length)));c.clients=CLIENTS.filter(k=>most.includes(k));
   const [lo,hi]=[[1,1],[1,1],[1,2],[2,3]][ri(c.rarity)];let g,P;do{g=pickSome(G,lo+Math.floor(Math.random()*(hi-lo+1)));P=genresClash(g)?[]:subjectPool(g,false)}while(!P.length);
@@ -1719,7 +1719,7 @@ function cvRender(){
   root.innerHTML=`<section class="cvp panel" role="region" aria-label="Card converter"><div class="phead"><h2>Card converter</h2><button class="btn ghost sm" data-act="cvClose" aria-label="Close">${ic("close")}</button></div>
    <label class="f">Scryfall links or card names, one per line<textarea id="cv-links" data-cvu="links" rows="2" placeholder="https://scryfall.com/card/…">${esc(u.links)}</textarea></label>
    <div class="row" style="margin:8px 0"><button class="btn sm" data-act="cvFill" ${u.busy?"disabled":""}>${u.busy?"Asking Scryfall…":"Convert"}</button><span class="tiny ${u.bad?"":"muted"}" aria-live="polite" style="flex:1 1 180px${u.bad?";color:#f0958c":""}">${esc(u.msg||"One link fills the form. Several go straight to the queue.")}</span></div>
-   <div class="row" style="margin:0 0 8px"><label class="check"><input type="checkbox" id="cvRand" ${cvRandom()?"checked":""}> Randomize everything</label>${cvRandom()?`<button class="btn ghost sm" data-act="cvRollAll">Roll again</button>`:""}</div>${cvRandom()?`<p class="tiny muted" style="margin:0 0 8px">Rolls the type, rarity, plane, price and the rest. The card's name, text and your notes stay.</p>`:""}
+   <div class="row" style="margin:0 0 8px"><label class="check"><input type="checkbox" id="cvRand" ${cvRandom()?"checked":""}> Randomize everything</label>${cvRandom()?`<button class="btn ghost sm" data-act="cvRollAll">Roll again</button>`:""}</div>${cvRandom()?`<p class="tiny muted" style="margin:0 0 8px">Rolls the type, plane, price and the rest. The card's rarity, name, text and your notes stay.</p>`:""}
    ${c.scry?.art?`<img class="cvart" src="${esc(c.scry.art)}" alt="Art from ${esc(c.name)}" referrerpolicy="no-referrer">`:""}
    <label class="f">Card name<input id="cv-name" data-cv="name" value="${esc(c.name)}"></label>
    <details ${u.more?"open":""} id="cvMore"><summary class="small muted">Card text${c.type?`: ${esc(c.type)}`:""}</summary><label class="f">Type line<input id="cv-type" data-cv="type" value="${esc(c.type)}"></label><label class="f">Rules text<textarea id="cv-text" data-cv="text" rows="3">${esc(c.text)}</textarea></label><label class="f">Flavor text<textarea id="cv-cardFlavor" data-cv="cardFlavor" rows="2">${esc(c.cardFlavor)}</textarea></label></details>
@@ -1761,7 +1761,7 @@ Object.assign(ACT,{
 document.addEventListener("input",ev=>{const t=ev.target,u=CV();if(t.dataset.cvu){u[t.dataset.cvu]=t.value;return}
   if(t.dataset.cv&&t.tagName!=="SELECT"){const k=t.dataset.cv;u.c[k]=k==="price"?+t.value:t.value;const f=$("#cvFin");if(f)f.textContent=finished(u.c).err||"Ready to add."}});
 document.addEventListener("change",ev=>{const t=ev.target,u=CV(),c=u.c;
-  if(t.id==="cvRand"){lsSet("preemos.cvRandom",t.checked);if(t.checked){if(c.name.trim())randomize(c)}else if(c.random){c.random=false;if(c.printed)c.rarity=c.printed;if(c.name.trim()&&c.type.trim()){Object.assign(c,{becomes:"chat",family:"chat",location:"chat",clients:[],subject:"chat",effect:"healing"});suggest(c)}}cvRender();return}
+  if(t.id==="cvRand"){lsSet("preemos.cvRandom",t.checked);if(t.checked){if(c.name.trim())randomize(c)}else if(c.random){c.random=false;if(c.name.trim()&&c.type.trim()){Object.assign(c,{becomes:"chat",family:"chat",location:"chat",clients:[],subject:"chat",effect:"healing"});suggest(c)}}cvRender();return}
   if(t.dataset.cvc){c.clients=CLIENTS.filter((x,i)=>$("#cv-c"+i).checked);cvRender();return}
   if(t.dataset.cv&&t.tagName==="SELECT"){const k=t.dataset.cv;if(/^g\d$/.test(k)){c.genres[+k[1]]=t.value;if(c.subject!=="chat"&&fitProblem(cvGenres(c),c.subject))c.subject="chat"}else c[k]=t.value;
     if(k==="becomes"||k==="rarity"){c.price=rollPrice(c.becomes,c.rarity);fitGenres(c)}if(k==="family"&&FAM_CLIENTS[t.value])c.clients=[...FAM_CLIENTS[t.value]];cvRender()}});
