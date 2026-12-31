@@ -180,7 +180,7 @@ footer{max-width:1260px;margin:0 auto;padding:0 16px 80px;font-size:12.5px;color
    PreemOS — Rafa's tool. Milestones 1 to 5: the shell, Rafa herself, her cards, the Nightingale and the Clinic.
    Rules: Rafaela Toussaint Cuautle Dump Doc. Order and defaults: PreemOS Build Spec.
    ================================================================ */
-const APP="preemos",VERSION="0.5.4",MILESTONE=5;
+const APP="preemos",VERSION="0.5.5",MILESTONE=5;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -1601,7 +1601,7 @@ document.addEventListener("change",async ev=>{
    THE CARD CONVERTER — a Magic card becomes a Rafa card (Content Guide §8).
    Queued cards go to intake.json in the data repo for the content chat; she can also finish one here.
    ================================================================ */
-const INTAKE_NOTE="Magic cards queued in PreemOS for the content chat. Turn each entry into one original card for Rafa, following the Content Guide: a new name, flavor line and description. Never reuse the card's rules text or flavor text; they're here only as inspiration. Keep the numbers and choices already filled in. 'chat' means the chat decides. An entry with \"random\": true had its choices rolled on purpose, so they may not match the Magic card (its rarity does): keep them and find an idea that joins the two. A BD's subject must fit its genre: see the project doc Rafaela_Subjects_and_Genres. Return the finished cards as one JSON block and copy each entry's id into a \"from\" field, so PreemOS can clear it from the queue. Eli pastes the block into Settings > Add cards.";
+const INTAKE_NOTE="Magic cards queued in PreemOS for the content chat. Turn each entry into one original card for Rafa, following the Content Guide: a new name, flavor line and description. Never reuse the card's rules text or flavor text; they're here only as inspiration. Keep the numbers and choices already filled in. 'chat' means the chat decides. An entry with \"random\": true had its choices rolled on purpose, so they may not match the Magic card (its rarity does): keep them and find an idea that joins the two. If an entry has \"price_options\", use the number for the kind of card you make (recipe covers bars and ByteCans). Theatrical BDs never use a Black-only subject, and a blueprint has 1 to 3 clients. A BD's subject must fit its genre: see the project doc Rafaela_Subjects_and_Genres. Return the finished cards as one JSON block and copy each entry's id into a \"from\" field, so PreemOS can clear it from the queue. Eli pastes the block into Settings > Add cards.";
 const BECOMES={chat:"Let the chat decide",blueprint:"Blueprint",bd:"BD master",bar:"ChowBytes bar",bytecan:"ByteCan"};
 const BFILE={blueprint:"blueprints",bd:"bds",bar:"recipes",bytecan:"recipes"};
 const CAN_EFFECTS=["healing","antidote","cleanse_curse","cure_disease","clear_lungs"];
@@ -1615,6 +1615,11 @@ const CV=()=>UI.cv||(UI.cv={open:false,links:"",msg:"",bad:false,busy:false,stat
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 /** One exact number inside the rarity's band. Food may land on half Credits. */
 function rollPrice(becomes,rarity){const f=BFILE[becomes];if(!f)return 0;const [a,b]=BANDS[f][ri(rarity)],st=f==="recipes"?.5:1;return a+Math.floor(Math.random()*((b-a)/st+1))*st}
+
+/** One price per kind of card, so an entry has an exact number even while its type is left to the chat. */
+const PKEY={blueprint:"blueprint",bd:"bd",bar:"recipe",bytecan:"recipe"};
+const setPrice=c=>{c.price=c.prices?.[PKEY[c.becomes]]??0;return c};
+function rollPrices(c){c.prices={blueprint:rollPrice("blueprint",c.rarity),bd:rollPrice("bd",c.rarity),recipe:rollPrice("bar",c.rarity)};return setPrice(c)}
 
 /* ---------------- Scryfall ---------------- */
 function scryUrl(q){q=q.trim();let m=q.match(/scryfall\.com\/card\/([a-z0-9]+)\/([^/?#\s]+)(?:\/([a-z]{2,3})(?=\/))?/i);
@@ -1631,7 +1636,7 @@ function fromScry(s){
   c.name=s.name||"";c.type=s.type_line||F.map(f=>f.type_line).join(" // ");c.text=F.map(f=>f.oracle_text||"").filter(Boolean).join("\n//\n");c.cardFlavor=F.map(f=>f.flavor_text||"").filter(Boolean).join("\n//\n");
   c.rarity={common:"Common",uncommon:"Uncommon",rare:"Rare",mythic:"Mythic"}[s.rarity]||"Rare";
   c.scry={set:s.set_name||"",code:s.set||"",link:String(s.scryfall_uri||"").split("?")[0],art:/^https:\/\/cards\.scryfall\.io\//.test(art)?art:""};
-  return cvRandom()?randomize(c):suggest(c)}
+  return cvApply(c)}
 function suggest(c){
   const t=c.type.toLowerCase(),front=t.split("//")[0],n=c.name.toLowerCase(),x=c.text.toLowerCase(),all=`${n} ${x}`;c.genres=["chat","",""];
   const bd=(g,g2)=>{c.becomes="bd";c.genres=[g||"chat",g2||"",""]};
@@ -1655,16 +1660,20 @@ function suggest(c){
   else if(/instant|sorcery|enchantment/.test(front))bd("");
   if(c.becomes==="bytecan")c.effect=/poison|antidote|venom/.test(all)?"antidote":/curse/.test(all)?"cleanse_curse":/disease|plague|infect/.test(all)?"cure_disease":"healing";
   const named=DB.planes.planes.find(p=>p.id!=="sol"&&new RegExp(`\\b${p.name.replace(/[^\w ]/g,".")}\\b`,"i").test(`${c.name} ${c.type}`));
-  c.plane=(named||planeDef(SET_PLANE[c.scry?.code])||{}).name||"chat";c.flaw=pick(Object.keys(FLAWS));c.price=rollPrice(c.becomes,c.rarity);fitGenres(c);return c}
+  c.plane=(named||planeDef(SET_PLANE[c.scry?.code])||{}).name||"chat";c.flaw=pick(Object.keys(FLAWS));rollPrices(c);fitGenres(c);return c}
 /** Randomize everything: ignores what the Magic card says and rolls every choice but rarity, still inside Rafa's rules. The card's rarity, name, text and her notes stay. */
-const cvRandom=()=>!!lsGet("preemos.cvRandom",false);
+const cvMode=()=>lsGet("preemos.cvMode",null)??(lsGet("preemos.cvRandom",false)?"random":""),cvRandom=()=>cvMode()==="random",cvChat=()=>cvMode()==="chat";
+/** Let the chat choose: everything but rarity and price is left open. */
+function chatAll(c){Object.assign(c,{random:false,becomes:"chat",plane:"chat",family:"chat",location:"chat",clients:[],genres:["chat","",""],subject:"chat",flaw:"chat",effect:"chat"});rollPrices(c);return c}
+const cvApplyName=c=>{if(c.name.trim())cvApply(c)};
+const cvApply=c=>{if(cvRandom())return randomize(c);if(cvChat())return chatAll(c);return suggest(c)};
 const pickSome=(L,n)=>{const a=[...L],o=[];while(o.length<n&&a.length)o.push(a.splice(Math.floor(Math.random()*a.length),1)[0]);return o};
 function randomize(c){
   const G=DB.genres.genres.map(g=>g.name);c.random=true;c.becomes=pick(["blueprint","bd","bar","bytecan"]);c.plane=pick(DB.planes.planes).name;
   c.family=pick(FAMILIES);c.location=c.family==="Dreamcatcher"?"Frontal Cortex":c.family==="BD Port"?pick(["Frontal Cortex","Core Processor"]):pick(Object.keys(LOCATIONS));
   const own=FAM_CLIENTS[c.family],most=[...own,...pickSome(CLIENTS.filter(k=>!own.includes(k)),3-own.length)].slice(0,own.length+Math.floor(Math.random()*(4-own.length)));c.clients=CLIENTS.filter(k=>most.includes(k));
   const [lo,hi]=[[1,1],[1,1],[1,2],[2,3]][ri(c.rarity)];let g,P;do{g=pickSome(G,lo+Math.floor(Math.random()*(hi-lo+1)));P=genresClash(g)?[]:subjectPool(g,false)}while(!P.length);
-  c.genres=[g[0],g[1]||"",g[2]||""];c.subject=pick(P).name;c.flaw=pick(Object.keys(FLAWS));c.effect=pick(CAN_EFFECTS);c.price=rollPrice(c.becomes,c.rarity);return c}
+  c.genres=[g[0],g[1]||"",g[2]||""];c.subject=pick(P).name;c.flaw=pick(Object.keys(FLAWS));c.effect=pick(CAN_EFFECTS);return rollPrices(c)}
 /** Genre count follows rarity: 1, 1, 1–2, 2–3. */
 function fitGenres(c){const max=[1,1,2,3][ri(c.rarity)];c.genres=c.genres.map((g,i)=>i<max?g:"");if(c.becomes==="bd"&&c.rarity==="Mythic"&&!c.genres[1])c.genres[1]="chat"}
 const nameTaken=n=>{const k=n.trim().toLowerCase();if(!k)return "";const q=INTAKE.entries.find(e=>e.name.toLowerCase()===k&&e.id!==CV().edit);return q?"Already in the queue.":""};
@@ -1673,10 +1682,11 @@ const nameTaken=n=>{const k=n.trim().toLowerCase();if(!k)return "";const q=INTAK
 function toEntry(c,id){const e={id:id||`q${Date.now().toString(36)}${Math.random().toString(36).slice(2,5)}`,name:c.name.trim(),typeLine:c.type.trim(),text:c.text.trim(),becomes:c.becomes,rarity:c.rarity,plane:c.plane};
   if(c.cardFlavor.trim())e.flavorText=c.cardFlavor.trim();if(c.note.trim())e.note=c.note.trim();
   if(c.becomes==="blueprint")Object.assign(e,{location:c.location,family:c.family,clients:c.clients.length?c.clients:"chat",part_price:c.price});
-  if(c.becomes==="bd")Object.assign(e,{base:c.price,genres:c.genres.filter(Boolean),subject:c.subject,flaws:[c.flaw]});
+  if(c.becomes==="bd")Object.assign(e,{base:c.price,genres:c.genres.filter(Boolean),subject:c.subject,flaws:c.flaw==="chat"?"chat":[c.flaw]});
+  if(c.becomes==="chat"&&c.prices)e.price_options={...c.prices};
   if(BFILE[c.becomes]==="recipes")Object.assign(e,{kind:c.becomes,price:c.price,effect:c.becomes==="bar"?"stamina":c.effect});
   if(c.scry)e.scryfall=c.scry;if(c.random)e.random=true;const w={name:c.wName,flavor:c.wFlavor,description:c.wDesc,bonus:c.wBonus};for(const k in w)if(!w[k].trim())delete w[k];if(Object.keys(w).length)e.draft=w;return e}
-function fromEntry(e){const c=blankCard(),g=e.genres||["chat"];return Object.assign(c,{name:e.name,type:e.typeLine||"",text:e.text||"",cardFlavor:e.flavorText||"",scry:e.scryfall||null,random:!!e.random,becomes:e.becomes||"chat",rarity:e.rarity||"Common",plane:e.plane||"chat",price:e.part_price??e.base??e.price??0,family:e.family||"chat",location:e.location||"chat",clients:Array.isArray(e.clients)?[...e.clients]:[],genres:[g[0]||"chat",g[1]||"",g[2]||""],subject:e.subject||"chat",flaw:e.flaws?.[0]||"Noise",effect:e.kind==="bytecan"?e.effect:"healing",note:e.note||"",wName:e.draft?.name||"",wFlavor:e.draft?.flavor||"",wDesc:e.draft?.description||"",wBonus:e.draft?.bonus||""})}
+function fromEntry(e){const c=blankCard(),g=e.genres||["chat"],own=e.part_price??e.base??e.price;c.rarity=e.rarity||"Common";rollPrices(c);Object.assign(c.prices,e.price_options||{});if(own!=null&&PKEY[e.becomes])c.prices[PKEY[e.becomes]]=own;return Object.assign(c,{name:e.name,type:e.typeLine||"",text:e.text||"",cardFlavor:e.flavorText||"",scry:e.scryfall||null,random:!!e.random,becomes:e.becomes||"chat",rarity:e.rarity||"Common",plane:e.plane||"chat",price:e.part_price??e.base??e.price??0,family:e.family||"chat",location:e.location||"chat",clients:Array.isArray(e.clients)?[...e.clients]:[],genres:[g[0]||"chat",g[1]||"",g[2]||""],subject:e.subject||"chat",flaw:Array.isArray(e.flaws)?e.flaws[0]||"Noise":"chat",effect:e.kind==="bytecan"?e.effect:"chat",note:e.note||"",wName:e.draft?.name||"",wFlavor:e.draft?.flavor||"",wDesc:e.draft?.description||"",wBonus:e.draft?.bonus||""})}
 const intakeFile=()=>({note:INTAKE_NOTE,updated:new Date().toISOString(),count:INTAKE.entries.length,entries:INTAKE.entries});
 const intakeKeep=()=>lsSet(LS_IN,INTAKE);
 /** Combines GitHub's queue with changes made here, so two devices (or offline work) don't erase each other. */
@@ -1698,8 +1708,8 @@ function finished(c){const miss=[],need=(v,l)=>{if(!v||v==="chat")miss.push(l)},
   if(!f)return {err:"Choose what it becomes first."};need(c.wName.trim(),"a name");need(c.wFlavor.trim(),"a flavor line");if(!(c.becomes==="bd"&&c.genres.includes("Adult")))need(c.wDesc.trim(),"a description");
   const base={id,rarity:c.rarity},tail={flavor:c.wFlavor.trim(),description:c.wDesc.trim()};let card;
   if(c.becomes==="blueprint"){need(c.location,"a location");need(c.family,"a family");if(!c.clients.length||c.clients.length>3)miss.push("1 to 3 client types");const m=MECH[c.family];card={id,name:c.wName.trim(),location:c.location,rarity:c.rarity,family:c.family,clients:c.clients,part_price:c.price,...(m?{mechanic:{[m[0]]:m[1][ri(c.rarity)]}}:{}),...tail}}
-  else if(c.becomes==="bd"){const g=[...new Set(c.genres.filter(Boolean))];if(g.includes("chat"))miss.push("a genre");need(c.subject,"a subject");need(c.plane,"a plane");const bad=fitProblem(g,c.subject);if(bad)return {err:bad+"."};card={id,title:c.wName.trim(),rarity:c.rarity,base:c.price,genres:g,subject:c.subject,plane:c.plane,flaws:[c.flaw],enhancements:[],black:false,...tail}}
-  else{need(c.plane,"a plane");card={id,name:c.wName.trim(),kind:c.becomes,rarity:c.rarity,price:c.price,effect:c.becomes==="bar"?"stamina":c.effect,...(c.rarity==="Mythic"&&c.wBonus.trim()?{bonus:c.wBonus.trim()}:{}),plane:c.plane,...tail}}
+  else if(c.becomes==="bd"){const g=[...new Set(c.genres.filter(Boolean))];if(g.includes("chat"))miss.push("a genre");need(c.subject,"a subject");need(c.flaw,"a flaw");need(c.plane,"a plane");const bad=fitProblem(g,c.subject);if(bad)return {err:bad+"."};card={id,title:c.wName.trim(),rarity:c.rarity,base:c.price,genres:g,subject:c.subject,plane:c.plane,flaws:[c.flaw],enhancements:[],black:false,...tail}}
+  else{need(c.plane,"a plane");if(c.becomes==="bytecan")need(c.effect,"an effect");card={id,name:c.wName.trim(),kind:c.becomes,rarity:c.rarity,price:c.price,effect:c.becomes==="bar"?"stamina":c.effect,...(c.rarity==="Mythic"&&c.wBonus.trim()?{bonus:c.wBonus.trim()}:{}),plane:c.plane,...tail}}
   if(miss.length)return {err:`Still needs ${miss.join(", ")}.`};if(!id)return {err:"That name needs some letters or numbers."};
   const [a,b]=BANDS[f][ri(c.rarity)];if(!(c.price>=a&&c.price<=b))return {err:`The price should be ${a} to ${b} Cr.`};
   if(listOf(f).some(x=>x.id===id||cardName(x).toLowerCase()===c.wName.trim().toLowerCase()))return {err:"She already has a card with that name."};return {card}}
@@ -1719,15 +1729,15 @@ function cvRender(){
   root.innerHTML=`<section class="cvp panel" role="region" aria-label="Card converter"><div class="phead"><h2>Card converter</h2><button class="btn ghost sm" data-act="cvClose" aria-label="Close">${ic("close")}</button></div>
    <label class="f">Scryfall links or card names, one per line<textarea id="cv-links" data-cvu="links" rows="2" placeholder="https://scryfall.com/card/…">${esc(u.links)}</textarea></label>
    <div class="row" style="margin:8px 0"><button class="btn sm" data-act="cvFill" ${u.busy?"disabled":""}>${u.busy?"Asking Scryfall…":"Convert"}</button><span class="tiny ${u.bad?"":"muted"}" aria-live="polite" style="flex:1 1 180px${u.bad?";color:#f0958c":""}">${esc(u.msg||"One link fills the form. Several go straight to the queue.")}</span></div>
-   <div class="row" style="margin:0 0 8px"><label class="check"><input type="checkbox" id="cvRand" ${cvRandom()?"checked":""}> Randomize everything</label>${cvRandom()?`<button class="btn ghost sm" data-act="cvRollAll">Roll again</button>`:""}</div>${cvRandom()?`<p class="tiny muted" style="margin:0 0 8px">Rolls the type, plane, price and the rest. The card's rarity, name, text and your notes stay.</p>`:""}
+   <div class="row" style="margin:0 0 8px"><label class="check"><input type="checkbox" id="cvRand" ${cvRandom()?"checked":""}> Randomize everything</label><label class="check"><input type="checkbox" id="cvLet" ${cvChat()?"checked":""}> Let the chat choose</label>${cvRandom()?`<button class="btn ghost sm" data-act="cvRollAll">Roll again</button>`:""}</div>${cvRandom()?`<p class="tiny muted" style="margin:0 0 8px">Rolls the type, plane, price and the rest. The card's rarity, name, text and your notes stay.</p>`:cvChat()?`<p class="tiny muted" style="margin:0 0 8px">Only rarity and price are set. You can still pick anything yourself before queuing.</p>`:""}
    ${c.scry?.art?`<img class="cvart" src="${esc(c.scry.art)}" alt="Art from ${esc(c.name)}" referrerpolicy="no-referrer">`:""}
    <label class="f">Card name<input id="cv-name" data-cv="name" value="${esc(c.name)}"></label>
    <details ${u.more?"open":""} id="cvMore"><summary class="small muted">Card text${c.type?`: ${esc(c.type)}`:""}</summary><label class="f">Type line<input id="cv-type" data-cv="type" value="${esc(c.type)}"></label><label class="f">Rules text<textarea id="cv-text" data-cv="text" rows="3">${esc(c.text)}</textarea></label><label class="f">Flavor text<textarea id="cv-cardFlavor" data-cv="cardFlavor" rows="2">${esc(c.cardFlavor)}</textarea></label></details>
    <div class="cvg">${sel("becomes","Becomes",Object.entries(BECOMES),c.becomes)}${sel("rarity","Rarity",RARITIES,c.rarity)}${sel("plane","Plane",[chat,...DB.planes.planes.map(p=>p.name)],c.plane)}
-    ${band?`<label class="f">${c.becomes==="blueprint"?"Part price":c.becomes==="bd"?"Base value":"Price"} (${band.join("–")} Cr)<span class="row" style="flex-wrap:nowrap"><input type="number" id="cv-price" data-cv="price" min="${band[0]}" max="${band[1]}" step="${food?.5:1}" value="${c.price}"><button class="btn ghost sm" data-act="cvRoll">Reroll</button></span></label>`:""}
+    ${band?`<label class="f">${c.becomes==="blueprint"?"Part price":c.becomes==="bd"?"Base value":"Price"} (${band.join("–")} Cr)<span class="row" style="flex-wrap:nowrap"><input type="number" id="cv-price" data-cv="price" min="${band[0]}" max="${band[1]}" step="${food?.5:1}" value="${c.price}"><button class="btn ghost sm" data-act="cvRoll">Reroll</button></span></label>`:c.prices?`<div class="f">Price<span class="row small"><span>${cr(c.prices.blueprint)} as a blueprint, ${cr(c.prices.bd)} as a BD, ${cr(c.prices.recipe)} as food</span><button class="btn ghost sm" data-act="cvRoll">Reroll</button></span></div>`:""}
     ${c.becomes==="blueprint"?sel("family","Family",[chat,...FAMILIES],c.family)+sel("location","Location",[chat,...Object.keys(LOCATIONS)],c.location):""}
-    ${c.becomes==="bd"?[0,1,2].slice(0,maxG).map(i=>sel("g"+i,i?`Genre ${i+1}`:"Genre",[...(i&&!(i===1&&maxG===3)?[["","None"]]:[]),chat,...G],c.genres[i])).join("")+subjectSelect(c)+sel("flaw","Flaw",Object.keys(FLAWS),c.flaw):""}
-    ${c.becomes==="bytecan"?sel("effect","Effect",CAN_EFFECTS.map(e=>[e,cap(e.replace(/_/g," "))]),c.effect):""}</div>
+    ${c.becomes==="bd"?[0,1,2].slice(0,maxG).map(i=>sel("g"+i,i?`Genre ${i+1}`:"Genre",[...(i&&!(i===1&&maxG===3)?[["","None"]]:[]),chat,...G],c.genres[i])).join("")+subjectSelect(c)+sel("flaw","Flaw",[chat,...Object.keys(FLAWS)],c.flaw):""}
+    ${c.becomes==="bytecan"?sel("effect","Effect",[chat,...CAN_EFFECTS.map(e=>[e,cap(e.replace(/_/g," "))])],c.effect):""}</div>
    ${c.becomes==="blueprint"?`<fieldset class="cvc"><legend>Wanted by (1 to 3${c.clients.length?"":", or leave it to the chat"})</legend>${CLIENTS.map((x,i)=>`<label class="check"><input type="checkbox" id="cv-c${i}" data-cvc="${esc(x)}" ${c.clients.includes(x)?"checked":""}> ${x}</label>`).join("")}</fieldset>`:""}
    <label class="f">Notes for the chat<input id="cv-note" data-cv="note" maxlength="400" placeholder="What's happening in the art, a mood, a subject" value="${esc(c.note)}"></label>
    ${u.write?`<div class="cvw"><h4>Write it yourself</h4><label class="f">${c.becomes==="bd"?"Title":"Name"}<input id="cv-wName" data-cv="wName" value="${esc(c.wName)}"></label><label class="f">Flavor line (under 12 words)<input id="cv-wFlavor" data-cv="wFlavor" value="${esc(c.wFlavor)}"></label><label class="f">Description (2 to 4 sentences)<textarea id="cv-wDesc" data-cv="wDesc" rows="4">${esc(c.wDesc)}</textarea></label>${food&&c.rarity==="Mythic"?`<label class="f">Mythic bonus (flavor only)<input id="cv-wBonus" data-cv="wBonus" value="${esc(c.wBonus)}"></label>`:""}<p class="tiny muted" id="cvFin" style="margin:8px 0 0">${esc(fin.err||"Ready to add.")}</p></div>`:""}
@@ -1740,14 +1750,14 @@ function cvRender(){
 async function cvFill(){const u=CV(),L=u.links.split("\n").map(x=>x.trim()).filter(Boolean);if(u.busy)return;if(!L.length){u.msg="Paste a link or type a card name.";u.bad=true;cvRender();return}
   if(L.length>60){u.msg="That's a lot at once. Try 60 or fewer.";u.bad=true;cvRender();return}
   u.busy=true;u.bad=false;u.msg="";cvRender();
-  if(L.length===1){try{u.c=fromScry(await scryFetch(L[0]));u.links="";u.edit=null;u.write=false;u.msg=`Filled from ${u.c.name} (${u.c.scry.set}). ${cvRandom()?"Everything was rolled. Roll again or queue it.":"Check the suggestions, then queue it."}`}catch(e){u.msg=e.message;u.bad=true}}
+  if(L.length===1){try{u.c=fromScry(await scryFetch(L[0]));u.links="";u.edit=null;u.write=false;u.msg=`Filled from ${u.c.name} (${u.c.scry.set}). ${cvRandom()?"Everything was rolled. Roll again or queue it.":cvChat()?"Rarity and price are set. The chat picks the rest.":"Check the suggestions, then queue it."}`}catch(e){u.msg=e.message;u.bad=true}}
   else{const fail=[];let ok=0,skip=0,why="";for(const [i,q] of L.entries()){if(i)await new Promise(z=>setTimeout(z,120));try{const c=fromScry(await scryFetch(q));if(INTAKE.entries.some(e=>e.name.toLowerCase()===c.name.toLowerCase()))skip++;else{INTAKE.entries.push(toEntry(c));ok++}}catch(e){fail.push(q);why=e.message}}
     intakeKeep();u.links=fail.join("\n");u.bad=!!fail.length;u.msg=`${plural(ok,"card")} queued${skip?`, ${skip} already there`:""}${fail.length?`. ${fail.length} didn't work, still in the box: ${why}`:"."}`;if(ok)intakePush(`Intake: ${plural(ok,"card")}`)}
   u.busy=false;cvRender()}
 Object.assign(ACT,{
   cvOpen(){CV().open=true;cvRender();$("#cv-links").focus()},cvClose(){CV().open=false;cvRender();$("#cvOpen").focus()},cvFill,
   cvRollAll(){randomize(CV().c);cvRender()},
-  cvRoll(){const c=CV().c;c.price=rollPrice(c.becomes,c.rarity);cvRender()},cvWrite(){CV().write=true;cvRender();$("#cv-wName").focus()},
+  cvRoll(){rollPrices(CV().c);cvRender()},cvWrite(){CV().write=true;cvRender();$("#cv-wName").focus()},
   cvReset(){Object.assign(CV(),{c:blankCard(),edit:null,write:false,msg:"",bad:false});cvRender()},
   cvQueue(){const u=CV();if(!u.c.name.trim()){u.msg="The card needs a name.";u.bad=true;cvRender();return}if(!u.edit&&nameTaken(u.c.name)){u.msg=`${u.c.name} is already in the queue.`;u.bad=true;cvRender();return}
     const e=toEntry(u.c,u.edit),i=INTAKE.entries.findIndex(x=>x.id===u.edit);i>=0?INTAKE.entries[i]=e:INTAKE.entries.push(e);Object.assign(u,{c:blankCard(),edit:null,write:false,bad:false,msg:`${e.name} queued.`});cvRender();$("#cv-links").focus();intakePush(`Intake: ${e.name}`)},
@@ -1759,12 +1769,13 @@ Object.assign(ACT,{
   cvDown(){download("intake.json",JSON.stringify(intakeFile(),null,1)+"\n")}
 });
 document.addEventListener("input",ev=>{const t=ev.target,u=CV();if(t.dataset.cvu){u[t.dataset.cvu]=t.value;return}
-  if(t.dataset.cv&&t.tagName!=="SELECT"){const k=t.dataset.cv;u.c[k]=k==="price"?+t.value:t.value;const f=$("#cvFin");if(f)f.textContent=finished(u.c).err||"Ready to add."}});
+  if(t.dataset.cv&&t.tagName!=="SELECT"){const k=t.dataset.cv;u.c[k]=k==="price"?+t.value:t.value;if(k==="price"&&u.c.prices)u.c.prices[PKEY[u.c.becomes]]=+t.value;const f=$("#cvFin");if(f)f.textContent=finished(u.c).err||"Ready to add."}});
 document.addEventListener("change",ev=>{const t=ev.target,u=CV(),c=u.c;
-  if(t.id==="cvRand"){lsSet("preemos.cvRandom",t.checked);if(t.checked){if(c.name.trim())randomize(c)}else if(c.random){c.random=false;if(c.name.trim()&&c.type.trim()){Object.assign(c,{becomes:"chat",family:"chat",location:"chat",clients:[],subject:"chat",effect:"healing"});suggest(c)}}cvRender();return}
+  if(t.id==="cvRand"||t.id==="cvLet"){const was=cvMode();lsSet("preemos.cvMode",t.checked?(t.id==="cvRand"?"random":"chat"):"");
+    if(cvMode())cvApplyName(c);else if(was&&c.name.trim()&&c.type.trim()){Object.assign(c,{random:false,becomes:"chat",family:"chat",location:"chat",clients:[],subject:"chat",effect:"healing"});suggest(c)}cvRender();return}
   if(t.dataset.cvc){c.clients=CLIENTS.filter((x,i)=>$("#cv-c"+i).checked);cvRender();return}
   if(t.dataset.cv&&t.tagName==="SELECT"){const k=t.dataset.cv;if(/^g\d$/.test(k)){c.genres[+k[1]]=t.value;if(c.subject!=="chat"&&fitProblem(cvGenres(c),c.subject))c.subject="chat"}else c[k]=t.value;
-    if(k==="becomes"||k==="rarity"){c.price=rollPrice(c.becomes,c.rarity);fitGenres(c)}if(k==="family"&&FAM_CLIENTS[t.value])c.clients=[...FAM_CLIENTS[t.value]];cvRender()}});
+    if(k==="rarity"||(k==="becomes"&&!c.prices))rollPrices(c);if(k==="becomes"||k==="rarity"){setPrice(c);fitGenres(c)}if(k==="family"&&FAM_CLIENTS[t.value])c.clients=[...FAM_CLIENTS[t.value]];cvRender()}});
 document.addEventListener("keydown",ev=>{if(ev.target.id==="cv-links"&&ev.key==="Enter"&&!ev.shiftKey&&!ev.target.value.trim().includes("\n")){ev.preventDefault();cvFill()}else if(ev.key==="Escape"&&CV().open&&!UI.modal&&ev.target.closest?.("#conv"))ACT.cvClose()});
 document.addEventListener("paste",ev=>{if(ev.target.id==="cv-links")setTimeout(()=>{const u=CV();u.links=$("#cv-links")?.value||"";const L=u.links.trim().split("\n");if(L.length===1&&/scryfall\.com\/card\//i.test(L[0]))cvFill()},0)});
 document.addEventListener("toggle",ev=>{if(ev.target.id==="cvMore")CV().more=ev.target.open},true);
